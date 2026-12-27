@@ -12,7 +12,10 @@ for linha in (BASE / "config.env").read_text(encoding="utf-8").splitlines():
         CFG[k.strip()] = v.strip()
 
 URL, CHAVE = CFG["SUPABASE_URL"].rstrip("/"), CFG["SUPABASE_KEY"]
-DESTINO = CFG["RTMP_URL"].rstrip("/") + "/" + CFG["YT_KEY"]
+RTMP_PADRAO = CFG.get("RTMP_URL", "rtmps://a.rtmps.youtube.com/live2").strip().rstrip("/")
+YT_KEY_PADRAO = CFG.get("YT_KEY", "").strip()
+if YT_KEY_PADRAO == "chave-de-transmissao-do-youtube":
+    YT_KEY_PADRAO = ""
 FPS, SEG = int(CFG.get("FPS", 30)), int(CFG.get("LOOP_SEG", 20))
 KBPS = int(CFG.get("VIDEO_KBPS", 2500))
 T_MAX, T_OK = float(CFG.get("TEMP_MAX", 43)), float(CFG.get("TEMP_VOLTA", 38))
@@ -207,7 +210,7 @@ class Live:
     def __init__(self):
         self.p, self.prog, self.avanco, self.visto = None, BASE / "progresso.txt", -1, 0
 
-    def iniciar(self, video, musicas):
+    def iniciar(self, video, musicas, destino):
         self.parar()
         cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-stats_period", "2", "-progress", str(self.prog),
                "-re", "-stream_loop", "-1", "-i", str(video)]
@@ -216,7 +219,7 @@ class Live:
         else:
             cmd += ["-re", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
         cmd += ["-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-ar", "44100",
-                "-shortest", "-f", "flv", "-flvflags", "no_duration_filesize", DESTINO]
+                "-shortest", "-f", "flv", "-flvflags", "no_duration_filesize", destino]
         self.prog.unlink(missing_ok=True)
         self.erros = open(BASE / "ffmpeg.log", "w", encoding="utf-8")
         self.p = subprocess.Popen(cmd, stderr=self.erros)
@@ -275,6 +278,15 @@ def cena_da_vez(ctl, cenas, agenda, agora=None):
     return por_id.get(ctl["cena_id"]) or (cenas[0] if cenas else None)
 
 
+def destino_da_live(ctl):
+    """Lê URL RTMPS e chave do YouTube salvas no painel (ou cai no config.env)."""
+    url = ((ctl or {}).get("rtmp_url") or RTMP_PADRAO).strip().rstrip("/")
+    chave = ((ctl or {}).get("yt_key") or YT_KEY_PADRAO).strip()
+    if not url or not chave:
+        return None
+    return f"{url}/{chave}"
+
+
 def principal():
     live, no_ar, espera, tentar_em, reinicios, quente = Live(), None, 5, 0, 0, False
     ultimo_status, avisado, inicio, estado_salvo = 0, None, 0, BASE / "ultimo_estado.json"
@@ -293,13 +305,21 @@ def principal():
                 quente = temp >= T_MAX or (quente and temp > T_OK)
             ctl = estado["controle"][0] if estado and estado["controle"] else None
             cena = cena_da_vez(ctl, estado["cenas"], estado["agenda"]) if ctl else None
+            destino = destino_da_live(ctl)
             if not ctl or not ctl["ligado"] or quente or not cena:
                 if live.p:
                     log("parando:", "aquecimento" if quente else "desligado no painel")
                 live.parar()
                 no_ar, situacao = None, "pausa por calor" if quente else "desligada"
+            elif not destino:
+                if live.p:
+                    log("parando: chave do YouTube vazia")
+                live.parar()
+                no_ar, situacao = None, "aguardando chave do YouTube"
+                erro = "Cole e salve a chave de transmissão do YouTube no painel."
             else:
-                alvo = json.dumps([cena, ctl["comando"]], sort_keys=True)
+                chave_hash = hashlib.sha1(destino.encode()).hexdigest()[:12]
+                alvo = json.dumps([cena, ctl["comando"], chave_hash], sort_keys=True)
                 mudou, viva = alvo != no_ar, live.viva()
                 if viva and time.time() - inicio > 300:
                     espera = 5
@@ -314,7 +334,7 @@ def principal():
                             reinicios += 1
                             log("live caiu, religando; próxima espera", espera, "s")
                             tentar_em, espera = time.time() + espera, min(espera * 2, 120)
-                        live.iniciar(video, musicas)
+                        live.iniciar(video, musicas, destino)
                         no_ar, inicio = alvo, time.time()
                         log("no ar:", cena["nome"], f"({len(musicas)} músicas)")
                     except Exception as e:
