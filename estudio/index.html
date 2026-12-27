@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Estúdio Lo-Fi | Beatmaker Interativo</title>
+    <title>Estúdio Forró Pé de Serra & Lo-Fi | TD Radio</title>
+    <!-- Supabase para enviar faixas direto para a Live do A71 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Carregando Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Fonte Inter e Space Mono para visual retrô-moderno -->
@@ -127,12 +129,12 @@
                         </svg>
                     </div>
                     <div>
-                        <div class="flex items-center gap-2">
-                            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-lofi-cream">Estúdio Lo-Fi</h1>
-                            <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-lofi-surface border border-lofi-border text-lofi-amber">SP-BR 04</span>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-lofi-cream">Estúdio Forró Pé de Serra &amp; Lo-Fi</h1>
+                            <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-lofi-surface border border-lofi-border text-lofi-amber">SANFONA · ZABUMBA · TRIÂNGULO</span>
                             <a href="../" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-lofi-surface hover:bg-lofi-border border border-lofi-border text-lofi-cream transition">← Painel da Rádio</a>
                         </div>
-                        <p class="text-xs text-lofi-muted">Beatmaker analógico no navegador • Web Audio API</p>
+                        <p class="text-xs text-lofi-muted">Instrumental autoral direto para a Live 24/7 no A71 • Web Audio API</p>
                     </div>
                 </div>
 
@@ -148,9 +150,12 @@
                     <div class="flex items-center gap-2 bg-lofi-surface border border-lofi-border rounded-xl px-3 py-1.5">
                         <span class="text-[11px] font-mono text-lofi-muted uppercase">Preset:</span>
                         <select id="presetSelect" class="bg-transparent text-xs sm:text-sm font-medium text-lofi-cream outline-none cursor-pointer">
-                            <option value="chuva_bh" class="bg-lofi-panel">Chuva em BH</option>
-                            <option value="noite_estudo" class="bg-lofi-panel">Noite de Estudo</option>
-                            <option value="cafe_manha" class="bg-lofi-panel">Café da Manhã</option>
+                            <option value="xote_sertao" class="bg-lofi-panel">Xote Pé de Serra (86 BPM)</option>
+                            <option value="baiao_serra" class="bg-lofi-panel">Baião do Sertão (98 BPM)</option>
+                            <option value="arrasta_pe" class="bg-lofi-panel">Arrasta-Pé Suave (106 BPM)</option>
+                            <option value="chuva_bh" class="bg-lofi-panel">Lo-Fi • Chuva em BH</option>
+                            <option value="noite_estudo" class="bg-lofi-panel">Lo-Fi • Noite de Estudo</option>
+                            <option value="cafe_manha" class="bg-lofi-panel">Lo-Fi • Café da Manhã</option>
                         </select>
                     </div>
 
@@ -270,6 +275,9 @@
 
                 <div class="flex flex-wrap items-center gap-2.5">
                     <select id="progressionSelect" class="bg-lofi-surface border border-lofi-border rounded-xl px-3 py-1.5 text-xs sm:text-sm text-lofi-cream outline-none cursor-pointer">
+                        <option value="forro_d">Forró Pé de Serra em Ré (D7 • G • Am • D)</option>
+                        <option value="baiao_e">Baião Nordestino em Mi (E7 • A • D • E)</option>
+                        <option value="xote_g">Xote na Varanda em Sol (G • Em • C • D7)</option>
                         <option value="jazz_f">Jazzy Fá (Fmaj9 • Em7 • Dm9 • Cmaj7)</option>
                         <option value="noite_am">Noite em Lá Menor (Am9 • Fmaj7 • G6 • Em7)</option>
                         <option value="do_suave">Dó Suave (Cmaj9 • Am7 • Dm9 • G13)</option>
@@ -335,26 +343,54 @@
         let vizMode = 0; // 0: Híbrido, 1: Onda, 2: Espectro
         const vizModeLabels = ['Híbrido', 'Onda', 'Espectro'];
 
-        // Definição das 4 pistas de bateria
+        // Definição das 4 pistas de percussão (Zabumba + Bacalhau + Triângulo + Agogô)
+        let forroMode = true;
         const tracks = [
-            { id: 'kick',  name: 'Kick (Bumbo)',     color: 'bg-lofi-amber',   volume: 0.90, muted: false },
-            { id: 'snare', name: 'Snare (Caixa)',    color: 'bg-orange-400',   volume: 0.72, muted: false },
-            { id: 'hat',   name: 'Hi-Hat (Chimbal)', color: 'bg-lofi-purple',  volume: 0.50, muted: false },
-            { id: 'perc',  name: 'Perc (Rim/Shaker)',color: 'bg-emerald-400',  volume: 0.55, muted: false }
+            { id: 'kick',  name: 'Zabumba (Grave)',   color: 'bg-lofi-amber',   volume: 0.92, muted: false },
+            { id: 'snare', name: 'Bacalhau / Caixa',  color: 'bg-orange-400',   volume: 0.72, muted: false },
+            { id: 'hat',   name: 'Triângulo Fechado', color: 'bg-lofi-purple',  volume: 0.56, muted: false },
+            { id: 'perc',  name: 'Triângulo Aberto',  color: 'bg-emerald-400',  volume: 0.58, muted: false }
         ];
 
-        // Matriz 4x16 do sequenciador
+        // Matriz 4x16 inicial (Xote Pé de Serra)
         let pattern = [
-            [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,0,0,0], // Kick
-            [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1], // Snare
-            [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,1], // Hi-Hat
-            [0,0,0,1, 0,0,0,0, 0,0,1,0, 0,0,0,0]  // Perc
+            [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,0,0,0], // Zabumba grave
+            [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0], // Bacalhau
+            [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0], // Triângulo fechado
+            [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0]  // Triângulo aberto
         ];
 
-        // Presets completos
+        // Presets completos (Forró Pé de Serra + Lo-Fi)
         const presets = {
+            xote_sertao: {
+                forro: true, bpm: 86, swing: 14, vinyl: 12, filter: 7800, progression: 'forro_d',
+                pattern: [
+                    [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,0,0,0],
+                    [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+                    [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+                    [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0]
+                ]
+            },
+            baiao_serra: {
+                forro: true, bpm: 98, swing: 8, vinyl: 10, filter: 8500, progression: 'baiao_e',
+                pattern: [
+                    [1,0,0,1, 0,0,1,0, 0,0,0,1, 0,0,0,0],
+                    [0,0,1,0, 0,0,0,0, 0,0,1,0, 0,0,1,0],
+                    [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+                    [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0]
+                ]
+            },
+            arrasta_pe: {
+                forro: true, bpm: 106, swing: 6, vinyl: 8, filter: 9200, progression: 'xote_g',
+                pattern: [
+                    [1,0,0,1, 0,0,1,0, 1,0,0,1, 0,0,1,0],
+                    [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1],
+                    [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
+                    [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0]
+                ]
+            },
             chuva_bh: {
-                bpm: 82, swing: 22, vinyl: 35, filter: 4200, progression: 'jazz_f',
+                forro: false, bpm: 82, swing: 22, vinyl: 35, filter: 4200, progression: 'jazz_f',
                 pattern: [
                     [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,0,0,0],
                     [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1],
@@ -363,7 +399,7 @@
                 ]
             },
             noite_estudo: {
-                bpm: 74, swing: 28, vinyl: 48, filter: 2800, progression: 'noite_am',
+                forro: false, bpm: 74, swing: 28, vinyl: 48, filter: 2800, progression: 'noite_am',
                 pattern: [
                     [1,0,0,0, 0,0,0,1, 0,0,1,0, 0,0,0,0],
                     [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
@@ -372,7 +408,7 @@
                 ]
             },
             cafe_manha: {
-                bpm: 90, swing: 16, vinyl: 22, filter: 7200, progression: 'do_suave',
+                forro: false, bpm: 90, swing: 16, vinyl: 22, filter: 7200, progression: 'do_suave',
                 pattern: [
                     [1,0,0,1, 0,0,1,0, 1,0,0,0, 0,1,0,0],
                     [0,0,0,0, 1,0,0,1, 0,0,0,0, 1,0,0,0],
@@ -382,8 +418,26 @@
             }
         };
 
-        // Progressões de acordes relaxantes (frequências em Hz)
+        // Progressões de acordes (Forró Pé de Serra Mixolídio + Lo-Fi)
         const progressions = {
+            forro_d: [
+                { name: 'D7',  sub: 'Ré c/ 7ª (Sanfona)', freqs: [146.83, 185.00, 220.00, 261.63, 293.66] },
+                { name: 'G',   sub: 'Sol Maior',          freqs: [196.00, 246.94, 293.66, 392.00] },
+                { name: 'Am',  sub: 'Lá Menor',           freqs: [110.00, 164.81, 220.00, 261.63] },
+                { name: 'D',   sub: 'Ré Maior',           freqs: [146.83, 185.00, 220.00, 293.66] }
+            ],
+            baiao_e: [
+                { name: 'E7',  sub: 'Mi Mixolídio',       freqs: [164.81, 207.65, 246.94, 293.66, 329.63] },
+                { name: 'A',   sub: 'Lá Maior',           freqs: [110.00, 164.81, 220.00, 277.18] },
+                { name: 'D',   sub: 'Ré (bVII Sertão)',   freqs: [146.83, 185.00, 220.00, 293.66] },
+                { name: 'E',   sub: 'Mi Maior',           freqs: [164.81, 207.65, 246.94, 329.63] }
+            ],
+            xote_g: [
+                { name: 'G',   sub: 'Sol Maior',          freqs: [196.00, 246.94, 293.66, 392.00] },
+                { name: 'Em',  sub: 'Mi Menor',           freqs: [164.81, 196.00, 246.94, 329.63] },
+                { name: 'C',   sub: 'Dó Maior',           freqs: [130.81, 164.81, 196.00, 261.63] },
+                { name: 'D7',  sub: 'Ré c/ 7ª',           freqs: [146.83, 185.00, 220.00, 261.63] }
+            ],
             jazz_f: [
                 { name: 'Fmaj9', sub: 'Fá Maior c/ 9ª', freqs: [174.61, 220.00, 261.63, 329.63, 392.00] },
                 { name: 'Em7',   sub: 'Mi Menor c/ 7ª', freqs: [164.81, 196.00, 246.94, 293.66, 392.00] },
@@ -403,7 +457,7 @@
                 { name: 'G13',   sub: 'Sol c/ 13ª',     freqs: [196.00, 246.94, 349.23, 329.63] }
             ]
         };
-        let activeProgressionKey = 'jazz_f';
+        let activeProgressionKey = 'forro_d';
 
         // --- Inicialização Segura do AudioContext ---
         function initAudio() {
@@ -547,6 +601,20 @@
         }
 
         function playHat(time, vol) {
+            if (forroMode) {
+                // Triângulo fechado (toque metálico curto)
+                [2960, 4180, 5620].forEach((f, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(f, time);
+                    g.gain.setValueAtTime(vol * (0.14 - idx * 0.03), time);
+                    g.gain.exponentialRampToValueAtTime(0.001, time + 0.055);
+                    osc.connect(g); g.connect(masterFilter);
+                    osc.start(time); osc.stop(time + 0.065);
+                });
+                return;
+            }
             const noise = audioCtx.createBufferSource();
             noise.buffer = noiseBuffer;
 
@@ -566,6 +634,20 @@
         }
 
         function playPerc(time, vol) {
+            if (forroMode) {
+                // Triângulo aberto (brilho sustentado de forró pé de serra)
+                [2960, 4180, 5620, 7490].forEach((f, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(f, time);
+                    g.gain.setValueAtTime(vol * (0.16 - idx * 0.025), time);
+                    g.gain.exponentialRampToValueAtTime(0.001, time + 0.22);
+                    osc.connect(g); g.connect(masterFilter);
+                    osc.start(time); osc.stop(time + 0.24);
+                });
+                return;
+            }
             // Rimshot suave + mini shaker
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
@@ -582,7 +664,7 @@
             osc.stop(time + 0.08);
         }
 
-        // --- Síntese do Pad de Acordes Lo-Fi ---
+        // --- Síntese do Pad / Sanfona de Acordes ---
         function playChord(chordIndex, timeOffset = 0, duration = 2.6) {
             initAudio();
             const prog = progressions[activeProgressionKey];
@@ -594,28 +676,28 @@
 
             const chordFilter = audioCtx.createBiquadFilter();
             chordFilter.type = 'lowpass';
-            chordFilter.frequency.setValueAtTime(filterCutoff, now);
-            chordFilter.Q.value = 1.2;
+            chordFilter.frequency.setValueAtTime(forroMode ? Math.max(filterCutoff, 2100) : filterCutoff, now);
+            chordFilter.Q.value = forroMode ? 0.9 : 1.2;
 
             const env = audioCtx.createGain();
             env.gain.setValueAtTime(0.0001, now);
-            env.gain.linearRampToValueAtTime(0.28 / chord.freqs.length * 2.5, now + 0.14); // Attack suave
-            env.gain.exponentialRampToValueAtTime(0.001, now + duration); // Release quente
+            env.gain.linearRampToValueAtTime(0.28 / chord.freqs.length * 2.5, now + (forroMode ? 0.06 : 0.14));
+            env.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
             chordFilter.connect(env);
             env.connect(synthGain);
 
             chord.freqs.forEach((freq) => {
-                // Dois osciladores levemente desafinados para efeito de fita lo-fi / chorus
+                // Em modo Forró: palheta dupla de sanfona (sawtooth suave + musette); em Lo-Fi: triangle + sine
                 const osc1 = audioCtx.createOscillator();
-                osc1.type = 'triangle';
+                osc1.type = forroMode ? 'sawtooth' : 'triangle';
                 osc1.frequency.setValueAtTime(freq, now);
-                osc1.detune.setValueAtTime(-5, now);
+                osc1.detune.setValueAtTime(forroMode ? -7 : -5, now);
 
                 const osc2 = audioCtx.createOscillator();
-                osc2.type = 'sine';
+                osc2.type = forroMode ? 'triangle' : 'sine';
                 osc2.frequency.setValueAtTime(freq, now);
-                osc2.detune.setValueAtTime(6, now);
+                osc2.detune.setValueAtTime(forroMode ? 8 : 6, now);
 
                 osc1.connect(chordFilter);
                 osc2.connect(chordFilter);
@@ -835,6 +917,7 @@
         function loadPreset(key) {
             const p = presets[key];
             if (!p) return;
+            forroMode = !!p.forro;
             bpm = p.bpm;
             swing = p.swing;
             pattern = p.pattern.map(r => [...r]);
@@ -1060,24 +1143,66 @@
             e.currentTarget.textContent = `Modo: ${vizModeLabels[vizMode]}`;
         });
 
-        // Inicialização da página
+        // Inicialização da página (começa em Forró Pé de Serra)
         window.addEventListener('resize', resizeCanvas);
         window.addEventListener('load', () => {
-            renderSequencer();
-            renderChordPads();
+            loadPreset('xote_sertao');
             resizeCanvas();
             drawVisualizer();
         });
     </script>
 
-    <!-- Gravador de faixas para a TD LoFi Mobile Radio -->
-    <button id="gravarBtn" style="position:fixed;right:16px;bottom:16px;z-index:50;padding:12px 18px;border-radius:12px;background:#f59e0b;color:#13111c;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.45)">Gravar faixa</button>
+    <!-- Barra de Gravação e Envio Automático direto para a Live no A71 -->
+    <div id="barraLive" style="position:fixed;left:16px;right:16px;bottom:14px;z-index:50;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:14px;background:rgba(28,24,38,0.96);border:1px solid #f59e0b80;box-shadow:0 10px 28px rgba(0,0,0,0.55);max-width:1100px;margin:auto">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <span id="liveAuthStatus" style="font-size:12px;font-family:monospace;color:#a78bfa">Verificando conexão com a Rádio...</span>
+        <select id="liveEstilo" style="background:#13111c;color:#fdf4e3;border:1px solid #352e47;border-radius:10px;padding:6px 10px;font-size:13px">
+          <option value="Forró Pé de Serra">Estilo: Forró Pé de Serra</option>
+          <option value="Xote">Estilo: Xote</option>
+          <option value="Baião">Estilo: Baião</option>
+          <option value="Arrasta-Pé">Estilo: Arrasta-Pé</option>
+          <option value="Bossa Lo-Fi">Estilo: Bossa Lo-Fi</option>
+          <option value="Chuva">Estilo: Chuva</option>
+          <option value="Estudo">Estilo: Estudo</option>
+          <option value="Jazz Hop">Estilo: Jazz Hop</option>
+          <option value="Sono">Estilo: Sono</option>
+          <option value="Synth Noturno">Estilo: Synth Noturno</option>
+        </select>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <button id="gravarLiveBtn" style="padding:10px 16px;border-radius:10px;background:#f59e0b;color:#13111c;font-weight:700;font-size:13px;cursor:pointer">Gravar e enviar direto pra Live</button>
+        <button id="gravarBtn" style="padding:10px 14px;border-radius:10px;background:#262133;color:#fdf4e3;border:1px solid #352e47;font-weight:600;font-size:13px;cursor:pointer">Só baixar</button>
+      </div>
+    </div>
     <script>
     (() => {
-      const btn = document.getElementById('gravarBtn');
-      let rec = null, partes = [], saida = null, inicio = 0, tique;
-      btn.addEventListener('click', () => {
+      const SUPABASE_URL = 'https://mdumlhwwdnawzopddliu.supabase.co';
+      const SUPABASE_KEY = 'sb_publishable_Tg395SboNgk5abM4YLVyhQ_Ar_aT1-r';
+      const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+      const statusEl = document.getElementById('liveAuthStatus');
+      const liveBtn = document.getElementById('gravarLiveBtn');
+      const dlBtn = document.getElementById('gravarBtn');
+      const estiloEl = document.getElementById('liveEstilo');
+
+      let sessaoAtiva = null;
+      async function checarSessao() {
+        if (!sb) return;
+        const { data } = await sb.auth.getSession();
+        sessaoAtiva = data?.session || null;
+        statusEl.innerHTML = sessaoAtiva
+          ? '● Conectado à Rádio (' + sessaoAtiva.user.email + ')'
+          : '● Faça login no <a href="../" style="color:#f59e0b;text-decoration:underline">Painel da Rádio</a> para enviar direto pra Live';
+      }
+      checarSessao();
+
+      let rec = null, partes = [], saida = null, inicio = 0, tique, modoEnvio = 'live';
+      function iniciarOuParar(modo) {
         if (rec) { rec.stop(); return; }
+        if (modo === 'live' && !sessaoAtiva) {
+          alert('Entre primeiro no Painel da Rádio (botão no topo) para enviar direto pra Live do A71.');
+          return;
+        }
+        modoEnvio = modo;
         initAudio();
         saida = audioCtx.createMediaStreamDestination();
         masterGain.connect(saida);
@@ -1087,24 +1212,65 @@
           : new MediaRecorder(saida.stream);
         partes = [];
         rec.ondataavailable = e => { if (e.data.size) partes.push(e.data); };
-        rec.onstop = () => {
+        rec.onstop = async () => {
           clearInterval(tique);
           masterGain.disconnect(saida);
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(new Blob(partes, {type: tipo || rec.mimeType}));
-          a.download = `${document.getElementById('presetSelect').value}_${Date.now()}.${(tipo || rec.mimeType).includes('mp4') ? 'm4a' : 'webm'}`;
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-          rec = null; btn.textContent = 'Gravar faixa';
+          const mime = tipo || rec.mimeType || 'audio/webm';
+          const ext = mime.includes('mp4') ? 'm4a' : 'webm';
+          const blob = new Blob(partes, {type: mime});
+          const presetNome = document.getElementById('presetSelect').selectedOptions[0]?.textContent || 'Forro';
+          const titulo = `${presetNome} (${new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})})`;
+          const alvo = modoEnvio;
+          rec = null;
+          liveBtn.textContent = 'Gravar e enviar direto pra Live';
+          dlBtn.textContent = 'Só baixar';
+
+          if (alvo === 'live' && sb && sessaoAtiva) {
+            statusEl.textContent = 'Enviando faixa para a Live do A71...';
+            liveBtn.disabled = true;
+            try {
+              const path = `musicas/${crypto.randomUUID()}.${ext}`;
+              const up = await sb.storage.from('midia').upload(path, blob, {contentType: mime});
+              if (up.error) throw up.error;
+              const ins = await sb.from('musicas').insert({
+                titulo,
+                estilo: estiloEl.value,
+                licenca: 'Autoral - Estúdio TD Forró',
+                path,
+                ativa: true
+              });
+              if (ins.error) throw ins.error;
+              const ctlRes = await sb.from('controle').select('comando').eq('id', 1).single();
+              if (!ctlRes.error) {
+                await sb.from('controle').update({comando: (ctlRes.data.comando || 0) + 1}).eq('id', 1);
+              }
+              statusEl.textContent = `✓ "${titulo}" enviada! O A71 vai tocar na live em até 10s.`;
+            } catch (err) {
+              statusEl.textContent = 'Erro ao enviar: ' + err.message;
+              alert('Não foi possível enviar para a Rádio: ' + err.message);
+            } finally {
+              liveBtn.disabled = false;
+            }
+          } else {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `${document.getElementById('presetSelect').value}_${Date.now()}.${ext}`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+          }
         };
         rec.start(1000);
         if (!isPlaying) togglePlay();
         inicio = Date.now();
+        const ativoBtn = modo === 'live' ? liveBtn : dlBtn;
         tique = setInterval(() => {
           const s = Math.round((Date.now() - inicio) / 1000);
-          btn.textContent = `Parar e salvar (${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')})`;
+          ativoBtn.textContent = `Parar e ${modo === 'live' ? 'enviar pra Live' : 'baixar'} (${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')})`;
         }, 500);
-      });
+      }
+
+      liveBtn.addEventListener('click', () => iniciarOuParar('live'));
+      dlBtn.addEventListener('click', () => iniciarOuParar('download'));
     })();
     </script>
 </body>
