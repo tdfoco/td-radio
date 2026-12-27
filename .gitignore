@@ -1,0 +1,10 @@
+config.env
+midia/
+cenas/
+musicas/
+*.log
+*.log.1
+.trava
+lista.txt
+progresso.txt
+ultimo_estado.json
