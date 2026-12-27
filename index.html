@@ -51,6 +51,17 @@ small{color:var(--fraco)}[hidden]{display:none!important}
     <span id="boxMin">a cada <input id="min" type="number" min="5" max="720" style="width:90px" aria-label="Minutos do rodízio"> min</span></div>
   <p id="detalhe"></p></section>
 
+<section><h2>YouTube (Chave da Live)</h2>
+  <form id="fYt"><div class="grade">
+    <label>URL RTMPS do YouTube<input id="ytUrl" type="url" required placeholder="rtmps://a.rtmps.youtube.com/live2"></label>
+    <label>Chave de transmissão (YouTube Studio)<input id="ytKey" type="password" autocomplete="off" placeholder="Cole sua chave de transmissão aqui"></label></div>
+    <div class="linha">
+      <button type="submit" class="p" id="ytIniciar">Salvar e iniciar no A71</button>
+      <button type="button" id="ytSalvar">Só salvar</button>
+      <button type="button" id="ytVer">Mostrar chave</button>
+      <small id="ytStatus"></small>
+    </div></form></section>
+
 <section><h2>Cenas</h2><div id="cenas" class="grade"></div></section>
 
 <section><h2 id="tituloForm">Nova cena</h2><form id="fCena"><div class="grade">
@@ -130,6 +141,9 @@ function desenhar() {
   const k = D.controle; desenharStatus();
   $('modo').value = k.modo; $('boxMin').hidden = k.modo !== 'rodizio';
   if (document.activeElement !== $('min')) $('min').value = k.rodizio_min;
+  if (document.activeElement !== $('ytUrl')) $('ytUrl').value = k.rtmp_url || 'rtmps://a.rtmps.youtube.com/live2';
+  if (document.activeElement !== $('ytKey')) $('ytKey').value = k.yt_key || '';
+  $('ytStatus').textContent = k.yt_key ? 'Chave salva no painel (A71 usa automaticamente)' : 'Chave ainda não configurada';
   $('cenas').replaceChildren(...D.cenas.map(c => {
     const ar = D.status.cena === c.nome && D.status.situacao === 'no ar', card = el('article', '', {className: 'cena' + (ar ? ' ar' : '')});
     const video = /\.(mp4|webm)$/.test(c.fundo_path || '');
@@ -164,6 +178,23 @@ $('liga').onclick = e => rodar(e.target, () => ctl({ligado: !D.controle.ligado})
 $('reinicia').onclick = e => rodar(e.target, () => ctl({comando: D.controle.comando + 1}));
 $('modo').onchange = e => rodar(null, () => ctl({modo: e.target.value}));
 $('min').onchange = e => rodar(null, () => ctl({rodizio_min: Math.min(720, Math.max(5, +e.target.value || 60))}));
+async function salvarYt(iniciar) {
+  const rtmp_url = ($('ytUrl').value || '').trim().replace(/\/+$/, '');
+  const yt_key = ($('ytKey').value || '').trim();
+  if (!rtmp_url) throw new Error('Informe a URL RTMPS do YouTube');
+  if (iniciar && !yt_key) throw new Error('Cole a chave de transmissão do YouTube antes de iniciar');
+  const patch = {rtmp_url, yt_key, comando: D.controle.comando + 1};
+  if (iniciar) patch.ligado = true;
+  await ctl(patch);
+  avisar(iniciar ? 'Chave salva! O A71 vai iniciar a live em até 10 segundos.' : 'Configuração do YouTube salva!');
+}
+$('fYt').onsubmit = e => { e.preventDefault(); rodar($('ytIniciar'), () => salvarYt(true)); };
+$('ytSalvar').onclick = () => rodar($('ytSalvar'), () => salvarYt(false));
+$('ytVer').onclick = () => {
+  const mostrar = $('ytKey').type === 'password';
+  $('ytKey').type = mostrar ? 'text' : 'password';
+  $('ytVer').textContent = mostrar ? 'Ocultar chave' : 'Mostrar chave';
+};
 $('cancela').onclick = () => editar(null);
 $('fCena').onsubmit = e => { e.preventDefault(); rodar($('salvaCena'), async () => {
   const arq = $('cFundo').files[0], velho = editando?.fundo_path;
