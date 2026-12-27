@@ -12,6 +12,7 @@ for linha in (BASE / "config.env").read_text(encoding="utf-8").splitlines():
         CFG[k.strip()] = v.strip()
 
 URL, CHAVE = CFG["SUPABASE_URL"].rstrip("/"), CFG["SUPABASE_KEY"]
+SITE_URL = CFG.get("SITE_URL", "https://tdfoco.github.io/td-radio").strip().rstrip("/")
 RTMP_PADRAO = CFG.get("RTMP_URL", "rtmps://a.rtmps.youtube.com/live2").strip().rstrip("/")
 YT_KEY_PADRAO = CFG.get("YT_KEY", "").strip()
 if YT_KEY_PADRAO == "chave-de-transmissao-do-youtube":
@@ -70,14 +71,22 @@ def api(metodo, caminho, corpo=None):
 
 
 def baixar(caminho):
-    """Baixa um arquivo do bucket uma única vez e guarda no aparelho."""
-    destino = MIDIA / (hashlib.sha1(caminho.encode()).hexdigest()[:16] + Path(caminho).suffix.lower())
+    """Baixa um arquivo do bucket (ou URL pública/capa inicial) uma única vez e guarda no aparelho."""
+    ext = Path(urllib.parse.urlparse(caminho).path).suffix.lower() or ".bin"
+    destino = MIDIA / (hashlib.sha1(caminho.encode()).hexdigest()[:16] + ext)
     if not destino.exists():
         log("baixando", caminho)
         tmp = destino.with_suffix(".parte")
-        with http("GET", "/storage/v1/object/authenticated/midia/" + urllib.parse.quote(caminho)) as r, tmp.open("wb") as f:
-            while bloco := r.read(1 << 16):
-                f.write(bloco)
+        if caminho.startswith(("http://", "https://")) or caminho.startswith("capas/"):
+            url_pub = caminho if caminho.startswith(("http://", "https://")) else f"{SITE_URL}/{caminho.lstrip('/')}"
+            req = urllib.request.Request(url_pub, headers={"User-Agent": "TD-LoFi-Radio/1.0"})
+            with urllib.request.urlopen(req, timeout=30) as r, tmp.open("wb") as f:
+                while bloco := r.read(1 << 16):
+                    f.write(bloco)
+        else:
+            with http("GET", "/storage/v1/object/authenticated/midia/" + urllib.parse.quote(caminho)) as r, tmp.open("wb") as f:
+                while bloco := r.read(1 << 16):
+                    f.write(bloco)
         tmp.replace(destino)
     return destino
 
@@ -134,9 +143,14 @@ def renderizar(cena):
     if efeito != "nenhum":
         cmd += ["-f", "rawvideo", "-pix_fmt", "gray", "-s", "640x360", "-r", str(FPS), "-i", "pipe:0"]
     f = f"[0:v]fps={FPS},scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1"
-    if cena.get("movimento") == "respirar":
+    mov = cena.get("movimento") or "parado"
+    if mov == "respirar":
         f += (f",scale=1920:1080,zoompan=z='1.05+0.04*sin(2*PI*on/{total})':x='iw/2-iw/zoom/2'"
               f":y='ih/2-ih/zoom/2':d=1:s=1280x720:fps={FPS}")
+    elif mov == "flutuar":
+        f += (f",scale=1920:1080,zoompan=z='1.08+0.03*sin(2*PI*on/{total})'"
+              f":x='iw/2-iw/zoom/2+iw*0.022*sin(2*PI*on/{total})'"
+              f":y='ih/2-ih/zoom/2+ih*0.014*cos(2*PI*on/{total})':d=1:s=1280x720:fps={FPS}")
     esc = max(0, min(80, int(cena.get("escurecer") or 0)))
     if esc:
         f += f",drawbox=c=black@{esc / 100}:t=fill"
