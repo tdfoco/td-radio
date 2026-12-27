@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TD LoFi Radio</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--fundo:#12343b;--placa:#1b4650;--linha:#2f6470;--texto:#f6efe4;--fraco:#a9c4c4;--rosa:#f0a08c;--lima:#e9e07a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fundo);color:var(--texto);font:16px/1.5 system-ui,sans-serif}
+main,header{max-width:1100px;margin:auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:28px;margin:0}h2{font-size:20px;margin:0 0 12px}
+section{background:var(--placa);border-radius:14px;padding:16px;margin-bottom:16px}
+label{display:block;font-size:14px;color:var(--fraco);margin-bottom:10px}
+input,select,button,a.btn{font:inherit;min-height:44px;border-radius:10px;border:1px solid var(--linha);background:var(--fundo);color:var(--texto);padding:8px 12px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+label input,label select{display:block;width:100%;margin-top:4px}
+input[type=checkbox]{min-height:0;width:20px;height:20px;display:inline-block;margin:0 8px 0 0;vertical-align:middle}
+button,a.btn{cursor:pointer}button.p{background:var(--lima);color:#1d2a10;border:0;font-weight:700}
+button.x{color:var(--rosa)}:focus-visible{outline:3px solid var(--lima);outline-offset:2px}
+.linha{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grade{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.cena{background:var(--fundo);border-radius:12px;overflow:hidden;border:2px solid transparent}
+.cena.ar{border-color:var(--lima)}.cena>div{padding:12px}
+.cena img,.cena video,.vazia{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--linha)}
+.item{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--linha);padding:10px 0}
+#aviso{position:fixed;left:16px;right:16px;bottom:16px;background:var(--rosa);color:#2a100a;padding:12px 16px;border-radius:10px}
+small{color:var(--fraco)}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>TD LoFi Radio</h1>
+  <div class="linha">
+    <span id="estado" role="status"></span>
+    <a href="estudio/" class="btn">Estúdio Lo-Fi</a>
+    <button id="sair" hidden>Sair</button>
+  </div>
+</header>
+<main>
+<section id="login"><h2>Entrar</h2><form id="fLogin">
+  <label>E-mail<input id="email" type="email" autocomplete="username" required></label>
+  <label>Senha<input id="senha" type="password" autocomplete="current-password" required></label>
+  <button class="p">Entrar</button></form></section>
+
+<div id="app" hidden>
+<section><h2>Transmissão</h2>
+  <div class="linha"><button id="liga" class="p"></button><button id="reinicia">Reiniciar live</button>
+    <select id="modo" aria-label="Modo"><option value="manual">Manual</option><option value="agenda">Agenda por horário</option><option value="rodizio">Rodízio de cenas</option></select>
+    <span id="boxMin">a cada <input id="min" type="number" min="5" max="720" style="width:90px" aria-label="Minutos do rodízio"> min</span></div>
+  <p id="detalhe"></p></section>
+
+<section><h2>Cenas</h2><div id="cenas" class="grade"></div></section>
+
+<section><h2 id="tituloForm">Nova cena</h2><form id="fCena"><div class="grade">
+  <label>Nome<input id="cNome" required maxlength="60"></label>
+  <label>Estilo de música<input id="cEstilo" list="estilos" required maxlength="40"></label>
+  <label>Capa, imagem ou vídeo<input id="cFundo" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm"></label>
+  <label>Animação<select id="cEfeito"><option value="nenhum">Nenhuma</option><option value="chuva">Chuva</option><option value="neve">Neve</option><option value="vagalumes">Vagalumes</option><option value="poeira">Poeira</option></select></label>
+  <label>Movimento da imagem<select id="cMov"><option value="parado">Parada</option><option value="respirar">Zoom lento</option></select></label>
+  <label>Escurecer fundo (0 a 80)<input id="cEsc" type="number" min="0" max="80" value="15"></label>
+  <label>Texto na tela<input id="cTitulo" maxlength="70"></label>
+  <label><input id="cRod" type="checkbox" checked>Entra no rodízio</label></div>
+  <div class="linha"><button class="p" id="salvaCena">Salvar cena</button><button type="button" id="cancela" hidden>Cancelar edição</button></div></form></section>
+
+<section><h2>Agenda</h2><form id="fAg" class="linha"><input id="aHora" type="time" required aria-label="Horário"><select id="aCena" required aria-label="Cena"></select><button class="p">Adicionar</button></form><div id="agenda"></div></section>
+
+<section><h2>Músicas</h2><form id="fMus"><div class="grade">
+  <label>Arquivos de áudio<input id="mArq" type="file" accept="audio/*" multiple required></label>
+  <label>Estilo<input id="mEstilo" list="estilos" required maxlength="40"></label>
+  <label>Licença ou origem<input id="mLic" required placeholder="Ex.: autoral, CC BY 4.0 + link"></label></div>
+  <button class="p" id="enviaMus">Enviar músicas</button></form><div id="musicas"></div></section>
+<datalist id="estilos"></datalist>
+</div></main><div id="aviso" role="alert" hidden></div>
+
+<script>
+const SUPABASE_URL = 'https://mdumlhwwdnawzopddliu.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Tg395SboNgk5abM4YLVyhQ_Ar_aT1-r';   // chave pública (publishable). Nunca a secret/service_role.
+const ESTILOS = ['Lo-Fi Clássico','Chuva','Jazz Hop','Bossa Lo-Fi','Estudo','Sono','Synth Noturno','Piano'];
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+const D = {controle:null, cenas:[], agenda:[], musicas:[], status:null};
+let editando = null, tAviso, links = {};
+
+const avisar = m => { $('aviso').textContent = m; $('aviso').hidden = false; clearTimeout(tAviso); tAviso = setTimeout(() => $('aviso').hidden = true, 7000); };
+const ok = r => { if (r.error) throw r.error; return r.data; };
+const el = (tag, txt, p = {}) => Object.assign(document.createElement(tag), {textContent: txt ?? ''}, p);
+const botao = (txt, fn, cls = '') => { const b = el('button', txt, {type:'button', className:cls}); b.onclick = () => rodar(b, fn); return b; };
+async function rodar(b, fn) { if (b) b.disabled = true; try { await fn(); await carregar(); } catch (e) { avisar('Não deu certo: ' + e.message); } finally { if (b) b.disabled = false; } }
+// Apagar pede um segundo toque, para evitar acidente.
+const apagar = fn => { const b = el('button', 'Apagar', {type:'button', className:'x'}); let armado = 0;
+  b.onclick = () => { if (!armado) { armado = setTimeout(() => { armado = 0; b.textContent = 'Apagar'; }, 4000); b.textContent = 'Confirmar?'; } else { clearTimeout(armado); rodar(b, fn); } }; return b; };
+const ctl = campos => sb.from('controle').update(campos).eq('id', 1).then(ok);
+
+async function enviar(arq, pasta) {
+  if (arq.size > 50 * 1024 * 1024) throw new Error(arq.name + ' passa de 50 MB');
+  const ext = (arq.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const path = `${pasta}/${crypto.randomUUID()}.${ext}`;
+  ok(await sb.storage.from('midia').upload(path, arq, {contentType: arq.type}));
+  return path;
+}
+async function link(path) {
+  const c = links[path];
+  if (c && c.ate > Date.now()) return c.url;
+  const url = ok(await sb.storage.from('midia').createSignedUrl(path, 3600)).signedUrl;
+  links[path] = {url, ate: Date.now() + 3000000};
+  return url;
+}
+
+async function carregar() {
+  const [c, s, ce, ag, mu] = await Promise.all([
+    sb.from('controle').select('*').eq('id', 1).single(), sb.from('status').select('*').eq('id', 1).single(),
+    sb.from('cenas').select('*').order('nome'), sb.from('agenda').select('*').order('hora'),
+    sb.from('musicas').select('*').order('estilo').order('titulo')]);
+  D.controle = ok(c); D.status = ok(s); D.cenas = ok(ce); D.agenda = ok(ag); D.musicas = ok(mu);
+  desenhar();
+}
+function desenharStatus() {
+  const s = D.status, k = D.controle, seg = s.visto_em ? (Date.now() - new Date(s.visto_em)) / 1000 : Infinity;
+  $('estado').textContent = seg > 120 ? 'A71 sem contato' : 'A71: ' + s.situacao;
+  $('detalhe').textContent = seg === Infinity ? 'O celular ainda não se conectou.' : [
+    'Cena: ' + (s.cena || '-'), s.temperatura != null && s.temperatura + ' °C',
+    s.bateria != null && `bateria ${s.bateria}%${s.na_tomada ? ' na tomada' : ' FORA da tomada'}`,
+    s.reinicios + ' religamentos', 'visto ' + new Date(s.visto_em).toLocaleString('pt-BR'), s.erro && 'Erro: ' + s.erro].filter(Boolean).join(' · ');
+  $('liga').textContent = k.ligado ? 'Desligar rádio' : 'Ligar rádio';
+}
+function desenhar() {
+  const k = D.controle; desenharStatus();
+  $('modo').value = k.modo; $('boxMin').hidden = k.modo !== 'rodizio';
+  if (document.activeElement !== $('min')) $('min').value = k.rodizio_min;
+  $('cenas').replaceChildren(...D.cenas.map(c => {
+    const ar = D.status.cena === c.nome && D.status.situacao === 'no ar', card = el('article', '', {className: 'cena' + (ar ? ' ar' : '')});
+    const video = /\.(mp4|webm)$/.test(c.fundo_path || '');
+    const midia = c.fundo_path ? el(video ? 'video' : 'img', '', video ? {muted:true, loop:true, autoplay:true, playsInline:true} : {alt:'Capa de ' + c.nome}) : el('div', '', {className:'vazia'});
+    if (c.fundo_path) link(c.fundo_path).then(u => midia.src = u).catch(() => {});
+    const corpo = el('div'), acoes = el('div', '', {className:'linha'});
+    acoes.append(botao('Pôr no ar', () => ctl({cena_id: c.id, modo: 'manual', ligado: true}), 'p'), botao('Editar', async () => editar(c)),
+      apagar(async () => { ok(await sb.from('cenas').delete().eq('id', c.id)); if (c.fundo_path) await sb.storage.from('midia').remove([c.fundo_path]); }));
+    corpo.append(el('strong', c.nome), el('br'), el('small', `${c.estilo} · ${c.efeito}${ar ? ' · NO AR' : ''}`), acoes);
+    card.append(midia, corpo); return card; }));
+  if (!D.cenas.length) $('cenas').append(el('p', 'Nenhuma cena ainda. Crie a primeira logo abaixo.'));
+  const antes = $('aCena').value;
+  $('aCena').replaceChildren(...D.cenas.map(c => el('option', c.nome, {value: c.id}))); if (antes) $('aCena').value = antes;
+  const nome = id => D.cenas.find(c => c.id === id)?.nome || '?';
+  $('agenda').replaceChildren(...D.agenda.map(a => { const d = el('div', '', {className:'item'});
+    d.append(el('span', `${a.hora.slice(0, 5)} → ${nome(a.cena_id)}`), apagar(async () => ok(await sb.from('agenda').delete().eq('id', a.id)))); return d; }));
+  $('musicas').replaceChildren(...D.musicas.map(m => { const d = el('div', '', {className:'item'}), t = el('span', m.titulo), b = el('div', '', {className:'linha'});
+    t.append(el('br'), el('small', `${m.estilo} · ${m.licenca}`));
+    b.append(botao(m.ativa ? 'Desativar' : 'Ativar', async () => ok(await sb.from('musicas').update({ativa: !m.ativa}).eq('id', m.id))),
+      apagar(async () => { ok(await sb.from('musicas').delete().eq('id', m.id)); await sb.storage.from('midia').remove([m.path]); }));
+    d.append(t, b); return d; }));
+  $('estilos').replaceChildren(...[...new Set([...ESTILOS, ...D.musicas.map(m => m.estilo), ...D.cenas.map(c => c.estilo)])].map(v => el('option', '', {value: v})));
+}
+function editar(c) {
+  editando = c; $('tituloForm').textContent = c ? 'Editar: ' + c.nome : 'Nova cena'; $('cancela').hidden = !c; $('fCena').reset();
+  if (c) { $('cNome').value = c.nome; $('cEstilo').value = c.estilo; $('cEfeito').value = c.efeito; $('cMov').value = c.movimento; $('cEsc').value = c.escurecer; $('cTitulo').value = c.titulo || ''; $('cRod').checked = c.no_rodizio; $('fCena').scrollIntoView(); }
+}
+
+$('fLogin').onsubmit = async e => { e.preventDefault(); const r = await sb.auth.signInWithPassword({email: $('email').value, password: $('senha').value}); if (r.error) avisar('E-mail ou senha não conferem.'); };
+$('sair').onclick = () => sb.auth.signOut();
+$('liga').onclick = e => rodar(e.target, () => ctl({ligado: !D.controle.ligado}));
+$('reinicia').onclick = e => rodar(e.target, () => ctl({comando: D.controle.comando + 1}));
+$('modo').onchange = e => rodar(null, () => ctl({modo: e.target.value}));
+$('min').onchange = e => rodar(null, () => ctl({rodizio_min: Math.min(720, Math.max(5, +e.target.value || 60))}));
+$('cancela').onclick = () => editar(null);
+$('fCena').onsubmit = e => { e.preventDefault(); rodar($('salvaCena'), async () => {
+  const arq = $('cFundo').files[0], velho = editando?.fundo_path;
+  const v = {nome: $('cNome').value.trim(), estilo: $('cEstilo').value.trim(), efeito: $('cEfeito').value, movimento: $('cMov').value,
+    escurecer: +$('cEsc').value || 0, titulo: $('cTitulo').value.trim() || null, no_rodizio: $('cRod').checked};
+  if (arq) v.fundo_path = await enviar(arq, 'fundos');
+  ok(editando ? await sb.from('cenas').update(v).eq('id', editando.id) : await sb.from('cenas').insert(v));
+  if (arq && velho) await sb.storage.from('midia').remove([velho]);
+  editar(null); }); };
+$('fAg').onsubmit = e => { e.preventDefault(); rodar(null, async () => ok(await sb.from('agenda').insert({hora: $('aHora').value, cena_id: $('aCena').value}))); };
+$('fMus').onsubmit = e => { e.preventDefault(); rodar($('enviaMus'), async () => {
+  for (const a of $('mArq').files) { const path = await enviar(a, 'musicas');
+    ok(await sb.from('musicas').insert({titulo: a.name.replace(/\.[^.]+$/, ''), estilo: $('mEstilo').value.trim(), licenca: $('mLic').value.trim(), path})); }
+  $('fMus').reset(); }); };
+
+let relogio;
+sb.auth.onAuthStateChange((_, sessao) => {
+  $('login').hidden = !!sessao; $('app').hidden = $('sair').hidden = !sessao; clearInterval(relogio);
+  if (!sessao) { $('estado').textContent = ''; return; }
+  setTimeout(() => carregar().catch(e => avisar(e.message)), 0);
+  relogio = setInterval(async () => { if (document.hidden || !D.status) return;
+    const r = await sb.from('status').select('*').eq('id', 1).single(); if (!r.error) { const antes = D.status; D.status = r.data; antes.cena !== r.data.cena || antes.situacao !== r.data.situacao ? desenhar() : desenharStatus(); } }, 15000);
+});
+</script>
+</body>
+</html>
