@@ -201,6 +201,13 @@ def preparar_musicas(estilo):
             prontas.append(alvo)
         except Exception as e:
             log("música pulada:", m["titulo"], e)
+    if not prontas:
+        try:
+            import gerar_forro
+            log("sem faixas enviadas para o estilo; usando Forró Pé de Serra autoral automático")
+            prontas = gerar_forro.garantir_faixas_forro(MUS)
+        except Exception as e:
+            log("aviso ao gerar forró automático:", e)
     return prontas
 
 
