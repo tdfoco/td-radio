@@ -6,27 +6,60 @@
 <title>TD LoFi Radio</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{color-scheme:dark;--fundo:#12343b;--placa:#1b4650;--linha:#2f6470;--texto:#f6efe4;--fraco:#a9c4c4;--rosa:#f0a08c;--lima:#e9e07a}
+:root{color-scheme:dark;--fundo:#12343b;--placa:#1b4650;--linha:#2f6470;--texto:#f6efe4;--fraco:#a9c4c4;--rosa:#f0a08c;--lima:#e9e07a;--ciano:#67e8f9}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--fundo);color:var(--texto);font:16px/1.5 system-ui,sans-serif}
-main,header{max-width:1100px;margin:auto;padding:16px}
+main,header{max-width:1160px;margin:auto;padding:16px}
 header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
-h1{font-size:28px;margin:0}h2{font-size:20px;margin:0 0 12px}
+h1{font-size:28px;margin:0}h2{font-size:20px;margin:0 0 12px}h3{font-size:16px;margin:0 0 8px;color:var(--lima)}
 section{background:var(--placa);border-radius:14px;padding:16px;margin-bottom:16px}
 label{display:block;font-size:14px;color:var(--fraco);margin-bottom:10px}
-input,select,button,a.btn{font:inherit;min-height:44px;border-radius:10px;border:1px solid var(--linha);background:var(--fundo);color:var(--texto);padding:8px 12px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+input,select,textarea,button,a.btn{font:inherit;min-height:44px;border-radius:10px;border:1px solid var(--linha);background:var(--fundo);color:var(--texto);padding:8px 12px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+textarea{width:100%;min-height:84px;resize:vertical;display:block;margin-top:4px}
 label input,label select{display:block;width:100%;margin-top:4px}
 input[type=checkbox]{min-height:0;width:20px;height:20px;display:inline-block;margin:0 8px 0 0;vertical-align:middle}
 button,a.btn{cursor:pointer}button.p{background:var(--lima);color:#1d2a10;border:0;font-weight:700}
-button.x{color:var(--rosa)}:focus-visible{outline:3px solid var(--lima);outline-offset:2px}
+button.x{color:var(--rosa)}button.chip{min-height:34px;font-size:13px;padding:4px 10px;border-radius:999px;background:#143a43}
+button:disabled{opacity:.55;cursor:wait}:focus-visible{outline:3px solid var(--lima);outline-offset:2px}
 .linha{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .grade{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.grade2{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
 .cena{background:var(--fundo);border-radius:12px;overflow:hidden;border:2px solid transparent}
 .cena.ar{border-color:var(--lima)}.cena>div{padding:12px}
-.cena img,.cena video,.vazia{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--linha)}
+.cena .thumb{position:relative;overflow:hidden;width:100%;aspect-ratio:16/9;background:var(--linha)}
+.cena img,.cena video,.vazia{width:100%;height:100%;object-fit:cover;display:block;background:var(--linha)}
 .item{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--linha);padding:10px 0}
-#aviso{position:fixed;left:16px;right:16px;bottom:16px;background:var(--rosa);color:#2a100a;padding:12px 16px;border-radius:10px}
+#aviso{position:fixed;left:16px;right:16px;bottom:16px;background:var(--rosa);color:#2a100a;padding:12px 16px;border-radius:10px;z-index:80;font-weight:600}
 small{color:var(--fraco)}[hidden]{display:none!important}
+.boxCfg{background:var(--fundo);border:1px solid var(--linha);border-radius:12px;padding:14px}
+
+/* Palco interativo em movimento */
+.palco{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0d2328;border:2px solid var(--linha);user-select:none;touch-action:none;cursor:crosshair}
+.palco-camada{position:absolute;inset:-6%;transition:transform .14s ease-out;will-change:transform}
+.palco img,.palco video{width:100%;height:100%;object-fit:cover;display:block}
+.palco-escuro{position:absolute;inset:0;background:#000;pointer-events:none;transition:opacity .2s}
+.palco-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.palco-titulo{position:absolute;left:4.5%;bottom:8%;font-size:clamp(16px,2.8vw,30px);font-weight:700;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.85);pointer-events:none;max-width:90%}
+.palco-badge{position:absolute;top:12px;right:12px;background:rgba(13,35,40,.78);border:1px solid rgba(233,224,122,.5);color:var(--lima);padding:4px 10px;border-radius:999px;font-size:12px;pointer-events:none}
+
+@keyframes respirar{
+  0%,100%{transform:scale(1.02)}
+  50%{transform:scale(1.10)}
+}
+@keyframes flutuar{
+  0%,100%{transform:scale(1.08) translate(0%,0%)}
+  25%{transform:scale(1.11) translate(1.8%,-1.1%)}
+  50%{transform:scale(1.08) translate(0%,1.2%)}
+  75%{transform:scale(1.11) translate(-1.8%,-0.8%)}
+}
+.mov-respirar{animation:respirar 14s ease-in-out infinite}
+.mov-flutuar{animation:flutuar 18s ease-in-out infinite}
+
+.galeria{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));margin-top:12px}
+.gal-item{background:var(--fundo);border:2px solid var(--linha);border-radius:10px;overflow:hidden;padding:0;display:flex;flex-direction:column;text-align:left;min-height:0}
+.gal-item.ativo{border-color:var(--lima)}
+.gal-item img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.gal-item span{padding:6px 8px;font-size:12px;color:var(--texto);width:100%}
 </style>
 </head>
 <body>
@@ -51,16 +84,101 @@ small{color:var(--fraco)}[hidden]{display:none!important}
     <span id="boxMin">a cada <input id="min" type="number" min="5" max="720" style="width:90px" aria-label="Minutos do rodízio"> min</span></div>
   <p id="detalhe"></p></section>
 
-<section><h2>YouTube (Chave da Live)</h2>
-  <form id="fYt"><div class="grade">
-    <label>URL RTMPS do YouTube<input id="ytUrl" type="url" required placeholder="rtmps://a.rtmps.youtube.com/live2"></label>
-    <label>Chave de transmissão (YouTube Studio)<input id="ytKey" type="password" autocomplete="off" placeholder="Cole sua chave de transmissão aqui"></label></div>
+<section><h2>Estúdio Visual Interativo &amp; Gerador Lo-Fi (NVIDIA IA)</h2>
+  <p style="margin:0 0 12px"><small>Passe o mouse ou arraste o dedo na imagem para mover a câmera em tempo real. Gere novas capas Lo-Fi com IA pela API da NVIDIA ou teste as 6 capas prontas abaixo.</small></p>
+  <div class="palco" id="palco">
+    <div class="palco-camada" id="palcoCamada">
+      <img id="palcoImg" src="capas/chuva-em-bh.jpg" alt="Prévia interativa da live">
+    </div>
+    <div class="palco-escuro" id="palcoEscuro" style="opacity:.15"></div>
+    <canvas class="palco-canvas" id="palcoCanvas"></canvas>
+    <div class="palco-titulo" id="palcoTitulo">Chuva em BH</div>
+    <div class="palco-badge" id="palcoBadge">Interativo · Respirar · Chuva</div>
+  </div>
+
+  <div class="grade" style="margin-top:14px">
+    <label>Efeito ao vivo
+      <select id="pvEfeito">
+        <option value="nenhum">Nenhuma animação</option>
+        <option value="chuva" selected>Chuva</option>
+        <option value="neve">Neve</option>
+        <option value="vagalumes">Vagalumes</option>
+        <option value="poeira">Poeira</option>
+      </select>
+    </label>
+    <label>Movimento da câmera
+      <select id="pvMov">
+        <option value="respirar" selected>Zoom lento (respirar)</option>
+        <option value="flutuar">Flutuar (panorâmica)</option>
+        <option value="parado">Parada</option>
+      </select>
+    </label>
+    <label>Escurecer (<span id="pvEscVal">15</span>%)
+      <input id="pvEsc" type="range" min="0" max="80" value="15">
+    </label>
+    <label>Texto na tela
+      <input id="pvTexto" maxlength="70" value="Chuva em BH">
+    </label>
+  </div>
+
+  <div class="linha" style="margin-top:6px">
+    <select id="pvCenaAlvo" aria-label="Cena para aplicar"></select>
+    <button type="button" class="p" id="pvAplicar">Aplicar na cena</button>
+    <button type="button" id="pvAplicarAr">Aplicar e pôr no ar</button>
+    <button type="button" id="pvUsarForm">Usar na Nova cena</button>
+  </div>
+
+  <form id="fAi" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--linha)">
+    <h3>Gerar nova capa Lo-Fi com IA (NVIDIA NIM)</h3>
+    <div class="linha" style="margin-bottom:10px" id="chipsPrompt"></div>
+    <label>Prompt da imagem (descreva o ambiente Lo-Fi)
+      <textarea id="aiPrompt" placeholder="Ex.: janela de quarto aconchegante em Belo Horizonte à noite com chuva fina, luminária âmbar, toca-discos de vinil e café quente"></textarea>
+    </label>
     <div class="linha">
-      <button type="submit" class="p" id="ytIniciar">Salvar e iniciar no A71</button>
-      <button type="button" id="ytSalvar">Só salvar</button>
-      <button type="button" id="ytVer">Mostrar chave</button>
-      <small id="ytStatus"></small>
-    </div></form></section>
+      <label style="margin:0"><input id="aiAutoLofi" type="checkbox" checked>Aplicar estética Lo-Fi anime 16:9 automaticamente</label>
+      <button type="submit" class="p" id="aiGerar">Gerar imagem Lo-Fi</button>
+      <small id="aiStatus"></small>
+    </div>
+  </form>
+
+  <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--linha)">
+    <h3>Capas iniciais prontas (clique para testar em movimento)</h3>
+    <div class="galeria" id="galeria"></div>
+  </div>
+</section>
+
+<section><h2>Configurações (YouTube + API NVIDIA)</h2>
+  <div class="grade2">
+    <form id="fYt" class="boxCfg">
+      <h3>YouTube Live (RTMPS)</h3>
+      <label>URL RTMPS do YouTube<input id="ytUrl" type="url" required placeholder="rtmps://a.rtmps.youtube.com/live2"></label>
+      <label>Chave de transmissão (YouTube Studio)<input id="ytKey" type="password" autocomplete="off" placeholder="Cole sua chave de transmissão aqui"></label>
+      <div class="linha">
+        <button type="submit" class="p" id="ytIniciar">Salvar e iniciar no A71</button>
+        <button type="button" id="ytSalvar">Só salvar</button>
+        <button type="button" id="ytVer">Mostrar</button>
+      </div>
+      <p style="margin:8px 0 0"><small id="ytStatus"></small></p>
+    </form>
+
+    <form id="fNv" class="boxCfg">
+      <h3>API NVIDIA (build.nvidia.com)</h3>
+      <label>NVIDIA API Key (<code>nvapi-...</code>)<input id="nvKey" type="password" autocomplete="off" placeholder="nvapi-..."></label>
+      <label>Modelo de imagem
+        <select id="nvModel">
+          <option value="black-forest-labs/flux.1-schnell">FLUX.1-schnell (muito rápido, 4 passos)</option>
+          <option value="black-forest-labs/flux.1-dev">FLUX.1-dev (alta qualidade, 28 passos)</option>
+          <option value="stabilityai/stable-diffusion-3-medium">Stable Diffusion 3 Medium (16:9)</option>
+        </select>
+      </label>
+      <div class="linha">
+        <button type="submit" class="p" id="nvSalvar">Salvar API NVIDIA</button>
+        <button type="button" id="nvVer">Mostrar</button>
+      </div>
+      <p style="margin:8px 0 0"><small id="nvStatus"></small></p>
+    </form>
+  </div>
+</section>
 
 <section><h2>Cenas</h2><div id="cenas" class="grade"></div></section>
 
@@ -69,10 +187,11 @@ small{color:var(--fraco)}[hidden]{display:none!important}
   <label>Estilo de música<input id="cEstilo" list="estilos" required maxlength="40"></label>
   <label>Capa, imagem ou vídeo<input id="cFundo" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm"></label>
   <label>Animação<select id="cEfeito"><option value="nenhum">Nenhuma</option><option value="chuva">Chuva</option><option value="neve">Neve</option><option value="vagalumes">Vagalumes</option><option value="poeira">Poeira</option></select></label>
-  <label>Movimento da imagem<select id="cMov"><option value="parado">Parada</option><option value="respirar">Zoom lento</option></select></label>
+  <label>Movimento da imagem<select id="cMov"><option value="respirar">Zoom lento (respirar)</option><option value="flutuar">Flutuar (panorâmica)</option><option value="parado">Parada</option></select></label>
   <label>Escurecer fundo (0 a 80)<input id="cEsc" type="number" min="0" max="80" value="15"></label>
   <label>Texto na tela<input id="cTitulo" maxlength="70"></label>
   <label><input id="cRod" type="checkbox" checked>Entra no rodízio</label></div>
+  <p id="cFundoAiInfo" hidden style="margin:0 0 10px"><small></small> <button type="button" id="cLimparAi" class="chip">Limpar capa selecionada</button></p>
   <div class="linha"><button class="p" id="salvaCena">Salvar cena</button><button type="button" id="cancela" hidden>Cancelar edição</button></div></form></section>
 
 <section><h2>Agenda</h2><form id="fAg" class="linha"><input id="aHora" type="time" required aria-label="Horário"><select id="aCena" required aria-label="Cena"></select><button class="p">Adicionar</button></form><div id="agenda"></div></section>
@@ -90,10 +209,30 @@ const SUPABASE_URL = 'https://mdumlhwwdnawzopddliu.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Tg395SboNgk5abM4YLVyhQ_Ar_aT1-r';   // chave pública (publishable). Nunca a secret/service_role.
 const ESTILOS = ['Lo-Fi Clássico','Chuva','Jazz Hop','Bossa Lo-Fi','Estudo','Sono','Synth Noturno','Piano'];
 
+const CAPAS_INICIAIS = [
+  {nome:'Chuva em BH', path:'capas/chuva-em-bh.jpg', efeito:'chuva', mov:'respirar', esc:15, titulo:'Chuva em BH'},
+  {nome:'Noite de Estudo', path:'capas/noite-de-estudo.jpg', efeito:'poeira', mov:'respirar', esc:15, titulo:'Noite de Estudo'},
+  {nome:'Café da Manhã', path:'capas/cafe-da-manha.jpg', efeito:'nenhum', mov:'respirar', esc:10, titulo:'Café da Manhã'},
+  {nome:'Jazz na Laje', path:'capas/jazz-na-laje.jpg', efeito:'vagalumes', mov:'flutuar', esc:15, titulo:'Jazz na Laje'},
+  {nome:'Sono Profundo', path:'capas/sono-profundo.jpg', efeito:'neve', mov:'respirar', esc:20, titulo:'Sono Profundo'},
+  {nome:'Avenida 2h', path:'capas/avenida-2h.jpg', efeito:'chuva', mov:'flutuar', esc:15, titulo:'Avenida, 2 da manhã'}
+];
+
+const IDEIAS_PROMPT = [
+  {label:'Chuva em BH', texto:'Cozy bedroom window overlooking Belo Horizonte city lights at night during soft rain, raindrops on glass, warm amber desk lamp, vinyl turntable, potted plants'},
+  {label:'Cafeteria 6h', texto:'Warm Brazilian neighborhood coffee shop at sunrise, golden sunbeams, pour-over coffee, wooden counter, plants by the window'},
+  {label:'Estudo noturno', texto:'Late night study desk by a moonlit window, open notebook, glowing warm lamp, steaming mug, headphones, stacked books'},
+  {label:'Jazz na Laje', texto:'Urban rooftop terrace at purple-amber sunset, warm string lights, vintage vinyl record player, city skyline at twilight'},
+  {label:'Trem na chuva', texto:'Inside a cozy night train window watching blurred neon city lights glide past through rain droplets, warm cabin glow'},
+  {label:'Quarto estrelado', texto:'Peaceful midnight bedroom with a large skylight showing deep indigo starry sky and crescent moon, sleeping cat, soft fairy lights'}
+];
+
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
 const D = {controle:null, cenas:[], agenda:[], musicas:[], status:null};
-let editando = null, tAviso, links = {};
+let editando = null, tAviso, links = {}, fundoSelecionadoPath = null;
+const palcoEstado = {path:'capas/chuva-em-bh.jpg', url:'capas/chuva-em-bh.jpg', efeito:'chuva', mov:'respirar', esc:15, titulo:'Chuva em BH'};
+const capasGeradas = [];
 
 const avisar = m => { $('aviso').textContent = m; $('aviso').hidden = false; clearTimeout(tAviso); tAviso = setTimeout(() => $('aviso').hidden = true, 7000); };
 const ok = r => { if (r.error) throw r.error; return r.data; };
@@ -113,6 +252,8 @@ async function enviar(arq, pasta) {
   return path;
 }
 async function link(path) {
+  if (!path) return '';
+  if (/^https?:\/\//.test(path) || path.startsWith('capas/')) return path;
   const c = links[path];
   if (c && c.ate > Date.now()) return c.url;
   const url = ok(await sb.storage.from('midia').createSignedUrl(path, 3600)).signedUrl;
@@ -120,6 +261,135 @@ async function link(path) {
   return url;
 }
 
+/* ---------- Palco Interativo em Movimento + Partículas ---------- */
+const pvCanvas = $('palcoCanvas');
+const pvCtx = pvCanvas.getContext('2d');
+let pvParticulas = [];
+
+function resetParticulas() {
+  pvParticulas = Array.from({length: 110}, () => ({
+    x: Math.random(), y: Math.random(),
+    a: Math.random(), b: Math.random(),
+    v: 0.4 + Math.random() * 0.9
+  }));
+}
+resetParticulas();
+
+function aplicarNoPalco({path, url, efeito, mov, esc, titulo}) {
+  if (path !== undefined) palcoEstado.path = path;
+  if (url !== undefined) palcoEstado.url = url;
+  if (efeito !== undefined) palcoEstado.efeito = efeito;
+  if (mov !== undefined) palcoEstado.mov = mov;
+  if (esc !== undefined) palcoEstado.esc = esc;
+  if (titulo !== undefined) palcoEstado.titulo = titulo;
+
+  $('palcoImg').src = palcoEstado.url || 'capas/chuva-em-bh.jpg';
+  $('palcoImg').className = palcoEstado.mov === 'respirar' ? 'mov-respirar' : palcoEstado.mov === 'flutuar' ? 'mov-flutuar' : '';
+  $('palcoEscuro').style.opacity = (palcoEstado.esc || 0) / 100;
+  $('palcoTitulo').textContent = palcoEstado.titulo || '';
+  $('pvEfeito').value = palcoEstado.efeito;
+  $('pvMov').value = palcoEstado.mov;
+  $('pvEsc').value = palcoEstado.esc;
+  $('pvEscVal').textContent = palcoEstado.esc;
+  if (document.activeElement !== $('pvTexto')) $('pvTexto').value = palcoEstado.titulo || '';
+  $('palcoBadge').textContent = `Interativo · ${palcoEstado.mov} · ${palcoEstado.efeito}`;
+  desenharGaleria();
+}
+
+function animarParticulas(ts) {
+  requestAnimationFrame(animarParticulas);
+  const rect = pvCanvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  if (pvCanvas.width !== Math.round(rect.width) || pvCanvas.height !== Math.round(rect.height)) {
+    pvCanvas.width = Math.round(rect.width);
+    pvCanvas.height = Math.round(rect.height);
+  }
+  const w = pvCanvas.width, h = pvCanvas.height;
+  pvCtx.clearRect(0, 0, w, h);
+  const ef = palcoEstado.efeito;
+  if (!ef || ef === 'nenhum') return;
+  const t = ts / 1000;
+
+  for (const p of pvParticulas) {
+    if (ef === 'chuva') {
+      p.y = (p.y + 0.018 * p.v) % 1;
+      p.x = (p.x + 0.0022 * p.v) % 1;
+      pvCtx.strokeStyle = `rgba(215, 240, 255, ${0.22 + p.b * 0.35})`;
+      pvCtx.lineWidth = 1.2;
+      pvCtx.beginPath();
+      pvCtx.moveTo(p.x * w, p.y * h);
+      pvCtx.lineTo(p.x * w - 4, p.y * h - (10 + p.a * 12));
+      pvCtx.stroke();
+    } else if (ef === 'neve') {
+      p.y = (p.y + 0.0025 * p.v) % 1;
+      const x = (p.x + Math.sin(t * 1.4 + p.a * 6.28) * 0.015 + 1) % 1;
+      pvCtx.fillStyle = `rgba(255, 255, 255, ${0.4 + p.b * 0.5})`;
+      pvCtx.beginPath();
+      pvCtx.arc(x * w, p.y * h, 1.5 + p.a * 2, 0, Math.PI * 2);
+      pvCtx.fill();
+    } else if (ef === 'vagalumes') {
+      if (p.a > 0.35) continue;
+      const x = (p.x + Math.sin(t * (0.4 + p.b) + p.a * 10) * 0.03 + 1) % 1;
+      const y = (p.y + Math.cos(t * (0.3 + p.v * 0.4) + p.b * 10) * 0.03 + 1) % 1;
+      const alpha = 0.25 + 0.7 * (0.5 + 0.5 * Math.sin(t * (1.8 + p.b * 2) + p.a * 12));
+      pvCtx.fillStyle = `rgba(245, 220, 120, ${alpha})`;
+      pvCtx.shadowColor = 'rgba(245, 210, 90, 0.9)';
+      pvCtx.shadowBlur = 10;
+      pvCtx.beginPath();
+      pvCtx.arc(x * w, y * h, 2 + p.b * 2, 0, Math.PI * 2);
+      pvCtx.fill();
+      pvCtx.shadowBlur = 0;
+    } else if (ef === 'poeira') {
+      if (p.a > 0.5) continue;
+      const x = (p.x + Math.sin(t * 0.35 + p.a * 8) * 0.02 + 1) % 1;
+      const y = (p.y + Math.cos(t * 0.25 + p.b * 8) * 0.02 + 1) % 1;
+      const alpha = 0.12 + 0.28 * (0.5 + 0.5 * Math.sin(t + p.b * 8));
+      pvCtx.fillStyle = `rgba(255, 244, 224, ${alpha})`;
+      pvCtx.beginPath();
+      pvCtx.arc(x * w, y * h, 1.2 + p.b * 1.5, 0, Math.PI * 2);
+      pvCtx.fill();
+    }
+  }
+}
+requestAnimationFrame(animarParticulas);
+
+// Parallax interativo no mouse / toque
+function moverParallax(clientX, clientY) {
+  const r = $('palco').getBoundingClientRect();
+  const dx = ((clientX - r.left) / r.width - 0.5) * -28;
+  const dy = ((clientY - r.top) / r.height - 0.5) * -18;
+  $('palcoCamada').style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+}
+$('palco').addEventListener('pointermove', e => moverParallax(e.clientX, e.clientY));
+$('palco').addEventListener('pointerleave', () => { $('palcoCamada').style.transform = 'translate3d(0,0,0)'; });
+
+function desenharGaleria() {
+  const todas = [...capasGeradas, ...CAPAS_INICIAIS];
+  $('galeria').replaceChildren(...todas.map(item => {
+    const b = el('button', '', {type:'button', className:'gal-item' + (palcoEstado.path === item.path ? ' ativo' : '')});
+    b.append(el('img', '', {src: item.url || item.path, alt: item.nome, loading:'lazy'}), el('span', item.nome));
+    b.onclick = () => aplicarNoPalco({
+      path: item.path, url: item.url || item.path,
+      efeito: item.efeito ?? palcoEstado.efeito,
+      mov: item.mov ?? palcoEstado.mov,
+      esc: item.esc ?? palcoEstado.esc,
+      titulo: item.titulo ?? palcoEstado.titulo
+    });
+    return b;
+  }));
+}
+
+function desenharChipsPrompt() {
+  $('chipsPrompt').replaceChildren(...IDEIAS_PROMPT.map(i => {
+    const b = el('button', i.label, {type:'button', className:'chip'});
+    b.onclick = () => { $('aiPrompt').value = i.texto; $('aiPrompt').focus(); };
+    return b;
+  }));
+}
+desenharChipsPrompt();
+desenharGaleria();
+
+/* ---------- Carregamento e Renderização ---------- */
 async function carregar() {
   const [c, s, ce, ag, mu] = await Promise.all([
     sb.from('controle').select('*').eq('id', 1).single(), sb.from('status').select('*').eq('id', 1).single(),
@@ -143,20 +413,45 @@ function desenhar() {
   if (document.activeElement !== $('min')) $('min').value = k.rodizio_min;
   if (document.activeElement !== $('ytUrl')) $('ytUrl').value = k.rtmp_url || 'rtmps://a.rtmps.youtube.com/live2';
   if (document.activeElement !== $('ytKey')) $('ytKey').value = k.yt_key || '';
-  $('ytStatus').textContent = k.yt_key ? 'Chave salva no painel (A71 usa automaticamente)' : 'Chave ainda não configurada';
+  $('ytStatus').textContent = k.yt_key ? 'Chave do YouTube salva (A71 usa automaticamente)' : 'Chave do YouTube ainda não configurada';
+  if (document.activeElement !== $('nvKey')) $('nvKey').value = k.nvidia_api_key || '';
+  if (document.activeElement !== $('nvModel') && k.nvidia_model) $('nvModel').value = k.nvidia_model;
+  $('nvStatus').textContent = k.nvidia_api_key ? `API NVIDIA configurada (${k.nvidia_model || 'flux.1-schnell'})` : 'Cole sua chave gratuita de build.nvidia.com para gerar imagens';
+
   $('cenas').replaceChildren(...D.cenas.map(c => {
     const ar = D.status.cena === c.nome && D.status.situacao === 'no ar', card = el('article', '', {className: 'cena' + (ar ? ' ar' : '')});
+    const thumb = el('div', '', {className:'thumb'});
     const video = /\.(mp4|webm)$/.test(c.fundo_path || '');
-    const midia = c.fundo_path ? el(video ? 'video' : 'img', '', video ? {muted:true, loop:true, autoplay:true, playsInline:true} : {alt:'Capa de ' + c.nome}) : el('div', '', {className:'vazia'});
+    const movCls = !video && c.movimento === 'respirar' ? 'mov-respirar' : !video && c.movimento === 'flutuar' ? 'mov-flutuar' : '';
+    const midia = c.fundo_path ? el(video ? 'video' : 'img', '', video ? {muted:true, loop:true, autoplay:true, playsInline:true} : {alt:'Capa de ' + c.nome, className:movCls}) : el('div', '', {className:'vazia'});
     if (c.fundo_path) link(c.fundo_path).then(u => midia.src = u).catch(() => {});
+    thumb.append(midia);
     const corpo = el('div'), acoes = el('div', '', {className:'linha'});
-    acoes.append(botao('Pôr no ar', () => ctl({cena_id: c.id, modo: 'manual', ligado: true}), 'p'), botao('Editar', async () => editar(c)),
-      apagar(async () => { ok(await sb.from('cenas').delete().eq('id', c.id)); if (c.fundo_path) await sb.storage.from('midia').remove([c.fundo_path]); }));
-    corpo.append(el('strong', c.nome), el('br'), el('small', `${c.estilo} · ${c.efeito}${ar ? ' · NO AR' : ''}`), acoes);
-    card.append(midia, corpo); return card; }));
+    acoes.append(
+      botao('Pôr no ar', () => ctl({cena_id: c.id, modo: 'manual', ligado: true}), 'p'),
+      botao('Prévia', async () => {
+        const u = c.fundo_path ? await link(c.fundo_path) : 'capas/chuva-em-bh.jpg';
+        aplicarNoPalco({path: c.fundo_path || 'capas/chuva-em-bh.jpg', url: u, efeito: c.efeito, mov: c.movimento || 'respirar', esc: c.escurecer || 0, titulo: c.titulo || c.nome});
+        $('pvCenaAlvo').value = c.id;
+        $('palco').scrollIntoView({behavior:'smooth', block:'center'});
+      }),
+      botao('Editar', async () => editar(c)),
+      apagar(async () => {
+        ok(await sb.from('cenas').delete().eq('id', c.id));
+        if (c.fundo_path && !c.fundo_path.startsWith('capas/') && !/^https?:\/\//.test(c.fundo_path)) {
+          await sb.storage.from('midia').remove([c.fundo_path]);
+        }
+      }));
+    corpo.append(el('strong', c.nome), el('br'), el('small', `${c.estilo} · ${c.efeito} · ${c.movimento || 'parado'}${ar ? ' · NO AR' : ''}`), acoes);
+    card.append(thumb, corpo); return card; }));
   if (!D.cenas.length) $('cenas').append(el('p', 'Nenhuma cena ainda. Crie a primeira logo abaixo.'));
-  const antes = $('aCena').value;
-  $('aCena').replaceChildren(...D.cenas.map(c => el('option', c.nome, {value: c.id}))); if (antes) $('aCena').value = antes;
+
+  const antesAg = $('aCena').value, antesPv = $('pvCenaAlvo').value;
+  $('aCena').replaceChildren(...D.cenas.map(c => el('option', c.nome, {value: c.id})));
+  $('pvCenaAlvo').replaceChildren(...D.cenas.map(c => el('option', 'Cena: ' + c.nome, {value: c.id})));
+  if (antesAg) $('aCena').value = antesAg;
+  if (antesPv) $('pvCenaAlvo').value = antesPv;
+
   const nome = id => D.cenas.find(c => c.id === id)?.nome || '?';
   $('agenda').replaceChildren(...D.agenda.map(a => { const d = el('div', '', {className:'item'});
     d.append(el('span', `${a.hora.slice(0, 5)} → ${nome(a.cena_id)}`), apagar(async () => ok(await sb.from('agenda').delete().eq('id', a.id)))); return d; }));
@@ -167,17 +462,105 @@ function desenhar() {
     d.append(t, b); return d; }));
   $('estilos').replaceChildren(...[...new Set([...ESTILOS, ...D.musicas.map(m => m.estilo), ...D.cenas.map(c => c.estilo)])].map(v => el('option', '', {value: v})));
 }
+function definirFundoSelecionado(path, rotulo) {
+  fundoSelecionadoPath = path;
+  $('cFundoAiInfo').hidden = !path;
+  if (path) $('cFundoAiInfo').querySelector('small').textContent = 'Capa selecionada do palco: ' + (rotulo || path);
+}
 function editar(c) {
   editando = c; $('tituloForm').textContent = c ? 'Editar: ' + c.nome : 'Nova cena'; $('cancela').hidden = !c; $('fCena').reset();
-  if (c) { $('cNome').value = c.nome; $('cEstilo').value = c.estilo; $('cEfeito').value = c.efeito; $('cMov').value = c.movimento; $('cEsc').value = c.escurecer; $('cTitulo').value = c.titulo || ''; $('cRod').checked = c.no_rodizio; $('fCena').scrollIntoView(); }
+  definirFundoSelecionado(null);
+  if (c) { $('cNome').value = c.nome; $('cEstilo').value = c.estilo; $('cEfeito').value = c.efeito; $('cMov').value = c.movimento || 'respirar'; $('cEsc').value = c.escurecer; $('cTitulo').value = c.titulo || ''; $('cRod').checked = c.no_rodizio; $('fCena').scrollIntoView({behavior:'smooth'}); }
 }
 
+/* ---------- Eventos ---------- */
 $('fLogin').onsubmit = async e => { e.preventDefault(); const r = await sb.auth.signInWithPassword({email: $('email').value, password: $('senha').value}); if (r.error) avisar('E-mail ou senha não conferem.'); };
 $('sair').onclick = () => sb.auth.signOut();
 $('liga').onclick = e => rodar(e.target, () => ctl({ligado: !D.controle.ligado}));
 $('reinicia').onclick = e => rodar(e.target, () => ctl({comando: D.controle.comando + 1}));
 $('modo').onchange = e => rodar(null, () => ctl({modo: e.target.value}));
 $('min').onchange = e => rodar(null, () => ctl({rodizio_min: Math.min(720, Math.max(5, +e.target.value || 60))}));
+
+// Palco interativo controles
+$('pvEfeito').onchange = e => aplicarNoPalco({efeito: e.target.value});
+$('pvMov').onchange = e => aplicarNoPalco({mov: e.target.value});
+$('pvEsc').oninput = e => aplicarNoPalco({esc: +e.target.value});
+$('pvTexto').oninput = e => aplicarNoPalco({titulo: e.target.value});
+
+async function aplicarPalcoNaCena(porNoAr) {
+  const id = $('pvCenaAlvo').value;
+  if (!id) throw new Error('Selecione uma cena');
+  ok(await sb.from('cenas').update({
+    fundo_path: palcoEstado.path,
+    efeito: palcoEstado.efeito,
+    movimento: palcoEstado.mov,
+    escurecer: palcoEstado.esc,
+    titulo: (palcoEstado.titulo || '').trim() || null
+  }).eq('id', id));
+  if (porNoAr) {
+    await ctl({cena_id: id, modo: 'manual', ligado: true, comando: D.controle.comando + 1});
+    avisar('Cena atualizada e enviada para o A71!');
+  } else {
+    avisar('Capa e movimento salvos na cena!');
+  }
+}
+$('pvAplicar').onclick = () => rodar($('pvAplicar'), () => aplicarPalcoNaCena(false));
+$('pvAplicarAr').onclick = () => rodar($('pvAplicarAr'), () => aplicarPalcoNaCena(true));
+$('pvUsarForm').onclick = () => {
+  editar(null);
+  definirFundoSelecionado(palcoEstado.path, palcoEstado.titulo || palcoEstado.path);
+  $('cEfeito').value = palcoEstado.efeito;
+  $('cMov').value = palcoEstado.mov;
+  $('cEsc').value = palcoEstado.esc;
+  $('cTitulo').value = palcoEstado.titulo || '';
+  $('fCena').scrollIntoView({behavior:'smooth'});
+};
+$('cLimparAi').onclick = () => definirFundoSelecionado(null);
+
+// Gerador NVIDIA IA
+$('fAi').onsubmit = e => {
+  e.preventDefault();
+  rodar($('aiGerar'), async () => {
+    const prompt = $('aiPrompt').value.trim();
+    if (!prompt) throw new Error('Escreva um prompt antes de gerar.');
+    if (!D.controle?.nvidia_api_key) throw new Error('Configure sua NVIDIA API Key nas Configurações abaixo primeiro.');
+    $('aiStatus').textContent = 'Gerando imagem Lo-Fi na NVIDIA... (pode levar 5 a 25s)';
+    const { data: { session } } = await sb.auth.getSession();
+    const resp = await fetch(`${SUPABASE_URL}/functions/v1/gerar-imagem`, {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + session.access_token,
+        'apikey': SUPABASE_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        prompt,
+        estilo_lofi: $('aiAutoLofi').checked,
+        model: $('nvModel').value
+      })
+    });
+    const out = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      $('aiStatus').textContent = '';
+      throw new Error(out.error || ('Erro HTTP ' + resp.status));
+    }
+    links[out.path] = {url: out.signedUrl, ate: Date.now() + 3000000};
+    capasGeradas.unshift({
+      nome: 'IA: ' + prompt.slice(0, 22),
+      path: out.path,
+      url: out.signedUrl,
+      efeito: palcoEstado.efeito,
+      mov: palcoEstado.mov,
+      esc: palcoEstado.esc,
+      titulo: palcoEstado.titulo
+    });
+    aplicarNoPalco({path: out.path, url: out.signedUrl});
+    $('aiStatus').textContent = `Pronta (${out.model})! Clique em "Aplicar na cena" ou "Aplicar e pôr no ar".`;
+    avisar('Nova capa Lo-Fi gerada com sucesso!');
+  });
+};
+
+// Configurações YouTube e NVIDIA
 async function salvarYt(iniciar) {
   const rtmp_url = ($('ytUrl').value || '').trim().replace(/\/+$/, '');
   const yt_key = ($('ytKey').value || '').trim();
@@ -191,18 +574,35 @@ async function salvarYt(iniciar) {
 $('fYt').onsubmit = e => { e.preventDefault(); rodar($('ytIniciar'), () => salvarYt(true)); };
 $('ytSalvar').onclick = () => rodar($('ytSalvar'), () => salvarYt(false));
 $('ytVer').onclick = () => {
-  const mostrar = $('ytKey').type === 'password';
-  $('ytKey').type = mostrar ? 'text' : 'password';
-  $('ytVer').textContent = mostrar ? 'Ocultar chave' : 'Mostrar chave';
+  const m = $('ytKey').type === 'password';
+  $('ytKey').type = m ? 'text' : 'password';
+  $('ytVer').textContent = m ? 'Ocultar' : 'Mostrar';
 };
+
+$('fNv').onsubmit = e => {
+  e.preventDefault();
+  rodar($('nvSalvar'), async () => {
+    await ctl({nvidia_api_key: ($('nvKey').value || '').trim(), nvidia_model: $('nvModel').value});
+    avisar('API da NVIDIA salva nas configurações!');
+  });
+};
+$('nvVer').onclick = () => {
+  const m = $('nvKey').type === 'password';
+  $('nvKey').type = m ? 'text' : 'password';
+  $('nvVer').textContent = m ? 'Ocultar' : 'Mostrar';
+};
+
 $('cancela').onclick = () => editar(null);
 $('fCena').onsubmit = e => { e.preventDefault(); rodar($('salvaCena'), async () => {
   const arq = $('cFundo').files[0], velho = editando?.fundo_path;
   const v = {nome: $('cNome').value.trim(), estilo: $('cEstilo').value.trim(), efeito: $('cEfeito').value, movimento: $('cMov').value,
     escurecer: +$('cEsc').value || 0, titulo: $('cTitulo').value.trim() || null, no_rodizio: $('cRod').checked};
   if (arq) v.fundo_path = await enviar(arq, 'fundos');
+  else if (fundoSelecionadoPath) v.fundo_path = fundoSelecionadoPath;
   ok(editando ? await sb.from('cenas').update(v).eq('id', editando.id) : await sb.from('cenas').insert(v));
-  if (arq && velho) await sb.storage.from('midia').remove([velho]);
+  if ((arq || fundoSelecionadoPath) && velho && !velho.startsWith('capas/') && !/^https?:\/\//.test(velho)) {
+    await sb.storage.from('midia').remove([velho]);
+  }
   editar(null); }); };
 $('fAg').onsubmit = e => { e.preventDefault(); rodar(null, async () => ok(await sb.from('agenda').insert({hora: $('aHora').value, cena_id: $('aCena').value}))); };
 $('fMus').onsubmit = e => { e.preventDefault(); rodar($('enviaMus'), async () => {
