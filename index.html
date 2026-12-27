@@ -88,28 +88,28 @@ small{color:var(--fraco)}[hidden]{display:none!important}
   <p style="margin:0 0 12px"><small>Passe o mouse ou arraste o dedo na imagem para mover a câmera em tempo real. Gere novas capas Lo-Fi com IA pela API da NVIDIA ou teste as 6 capas prontas abaixo.</small></p>
   <div class="palco" id="palco">
     <div class="palco-camada" id="palcoCamada">
-      <img id="palcoImg" src="capas/chuva-em-bh.jpg" alt="Prévia interativa da live">
+      <img id="palcoImg" src="capas/forro-pe-de-serra.jpg" alt="Prévia interativa da live">
     </div>
     <div class="palco-escuro" id="palcoEscuro" style="opacity:.15"></div>
     <canvas class="palco-canvas" id="palcoCanvas"></canvas>
-    <div class="palco-titulo" id="palcoTitulo">Chuva em BH</div>
-    <div class="palco-badge" id="palcoBadge">Interativo · Respirar · Chuva</div>
+    <div class="palco-titulo" id="palcoTitulo">Forró Pé de Serra Instrumental</div>
+    <div class="palco-badge" id="palcoBadge">Interativo · Flutuar · Vagalumes</div>
   </div>
 
   <div class="grade" style="margin-top:14px">
     <label>Efeito ao vivo
       <select id="pvEfeito">
         <option value="nenhum">Nenhuma animação</option>
-        <option value="chuva" selected>Chuva</option>
+        <option value="chuva">Chuva</option>
         <option value="neve">Neve</option>
-        <option value="vagalumes">Vagalumes</option>
+        <option value="vagalumes" selected>Vagalumes</option>
         <option value="poeira">Poeira</option>
       </select>
     </label>
     <label>Movimento da câmera
       <select id="pvMov">
-        <option value="respirar" selected>Zoom lento (respirar)</option>
-        <option value="flutuar">Flutuar (panorâmica)</option>
+        <option value="respirar">Zoom lento (respirar)</option>
+        <option value="flutuar" selected>Flutuar (panorâmica)</option>
         <option value="parado">Parada</option>
       </select>
     </label>
@@ -117,7 +117,7 @@ small{color:var(--fraco)}[hidden]{display:none!important}
       <input id="pvEsc" type="range" min="0" max="80" value="15">
     </label>
     <label>Texto na tela
-      <input id="pvTexto" maxlength="70" value="Chuva em BH">
+      <input id="pvTexto" maxlength="70" value="Forró Pé de Serra Instrumental">
     </label>
   </div>
 
@@ -207,9 +207,11 @@ small{color:var(--fraco)}[hidden]{display:none!important}
 <script>
 const SUPABASE_URL = 'https://mdumlhwwdnawzopddliu.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Tg395SboNgk5abM4YLVyhQ_Ar_aT1-r';   // chave pública (publishable). Nunca a secret/service_role.
-const ESTILOS = ['Lo-Fi Clássico','Chuva','Jazz Hop','Bossa Lo-Fi','Estudo','Sono','Synth Noturno','Piano'];
+const ESTILOS = ['Forró Pé de Serra','Xote','Baião','Arrasta-Pé','Lo-Fi Clássico','Chuva','Jazz Hop','Bossa Lo-Fi','Estudo','Sono','Synth Noturno','Piano'];
 
 const CAPAS_INICIAIS = [
+  {nome:'Forró Pé de Serra', path:'capas/forro-pe-de-serra.jpg', efeito:'vagalumes', mov:'flutuar', esc:15, titulo:'Forró Pé de Serra Instrumental'},
+  {nome:'Xote na Varanda', path:'capas/xote-na-varanda.jpg', efeito:'vagalumes', mov:'respirar', esc:15, titulo:'Xote na Varanda · 24/7'},
   {nome:'Chuva em BH', path:'capas/chuva-em-bh.jpg', efeito:'chuva', mov:'respirar', esc:15, titulo:'Chuva em BH'},
   {nome:'Noite de Estudo', path:'capas/noite-de-estudo.jpg', efeito:'poeira', mov:'respirar', esc:15, titulo:'Noite de Estudo'},
   {nome:'Café da Manhã', path:'capas/cafe-da-manha.jpg', efeito:'nenhum', mov:'respirar', esc:10, titulo:'Café da Manhã'},
@@ -219,11 +221,11 @@ const CAPAS_INICIAIS = [
 ];
 
 const IDEIAS_PROMPT = [
+  {label:'Forró Pé de Serra', texto:'Cozy rustic Brazilian countryside porch in the mountains at warm golden twilight, vintage accordion (sanfona), wooden zabumba drum and metal triangle on a bench, glowing lantern, hammock, fireflies'},
+  {label:'São João na Serra', texto:'Peaceful starry São João night in a cozy Brazilian mountain village, warm campfire glow, festa junina paper flags, full moon, clay coffee mug and vintage accordion on wooden sill'},
   {label:'Chuva em BH', texto:'Cozy bedroom window overlooking Belo Horizonte city lights at night during soft rain, raindrops on glass, warm amber desk lamp, vinyl turntable, potted plants'},
   {label:'Cafeteria 6h', texto:'Warm Brazilian neighborhood coffee shop at sunrise, golden sunbeams, pour-over coffee, wooden counter, plants by the window'},
-  {label:'Estudo noturno', texto:'Late night study desk by a moonlit window, open notebook, glowing warm lamp, steaming mug, headphones, stacked books'},
   {label:'Jazz na Laje', texto:'Urban rooftop terrace at purple-amber sunset, warm string lights, vintage vinyl record player, city skyline at twilight'},
-  {label:'Trem na chuva', texto:'Inside a cozy night train window watching blurred neon city lights glide past through rain droplets, warm cabin glow'},
   {label:'Quarto estrelado', texto:'Peaceful midnight bedroom with a large skylight showing deep indigo starry sky and crescent moon, sleeping cat, soft fairy lights'}
 ];
 
@@ -231,7 +233,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
 const D = {controle:null, cenas:[], agenda:[], musicas:[], status:null};
 let editando = null, tAviso, links = {}, fundoSelecionadoPath = null;
-const palcoEstado = {path:'capas/chuva-em-bh.jpg', url:'capas/chuva-em-bh.jpg', efeito:'chuva', mov:'respirar', esc:15, titulo:'Chuva em BH'};
+const palcoEstado = {path:'capas/forro-pe-de-serra.jpg', url:'capas/forro-pe-de-serra.jpg', efeito:'vagalumes', mov:'flutuar', esc:15, titulo:'Forró Pé de Serra Instrumental'};
 const capasGeradas = [];
 
 const avisar = m => { $('aviso').textContent = m; $('aviso').hidden = false; clearTimeout(tAviso); tAviso = setTimeout(() => $('aviso').hidden = true, 7000); };
