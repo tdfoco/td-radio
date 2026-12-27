@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estúdio Lo-Fi | Beatmaker Interativo</title>
+    <!-- Carregando Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonte Inter e Space Mono para visual retrô-moderno -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Space Mono', 'monospace'],
+                    },
+                    colors: {
+                        lofi: {
+                            bg: '#13111c',
+                            panel: '#1c1826',
+                            surface: '#262133',
+                            border: '#352e47',
+                            amber: '#f59e0b',
+                            amberGlow: '#fbbf24',
+                            purple: '#a78bfa',
+                            cream: '#fdf4e3',
+                            muted: '#948da6'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Estilos customizados para sliders analógicos e estética de sampler */
+        body {
+            background-color: #13111c;
+            background-image:
+                radial-gradient(circle at 15% 15%, rgba(167, 139, 250, 0.08) 0%, transparent 45%),
+                radial-gradient(circle at 85% 85%, rgba(245, 158, 11, 0.07) 0%, transparent 45%);
+            color: #fdf4e3;
+        }
+
+        input[type="range"].lofi-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: #13111c;
+            height: 6px;
+            border-radius: 999px;
+            border: 1px solid #352e47;
+            outline: none;
+        }
+
+        input[type="range"].lofi-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #f59e0b;
+            border: 2px solid #fdf4e3;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+            transition: transform 0.12s ease;
+        }
+
+        input[type="range"].lofi-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        input[type="range"].lofi-slider.purple::-webkit-slider-thumb {
+            background: #a78bfa;
+            box-shadow: 0 0 10px rgba(167, 139, 250, 0.5);
+        }
+
+        /* Animação sutil para pads ativos */
+        .step-btn {
+            transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .step-btn:active {
+            transform: scale(0.92);
+        }
+
+        .pad-btn {
+            transition: all 0.12s ease;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 10px rgba(0,0,0,0.35);
+        }
+
+        .pad-btn:active, .pad-btn.playing {
+            transform: translateY(2px);
+            box-shadow: 0 0 18px rgba(167, 139, 250, 0.55), inset 0 0 12px rgba(253, 244, 227, 0.25);
+            border-color: #a78bfa;
+        }
+
+        /* Scrollbar discreta */
+        ::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #13111c;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #352e47;
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-3 sm:p-5 lg:p-6 antialiased selection:bg-lofi-amber selection:text-lofi-bg">
+
+    <!-- Container Principal -->
+    <div class="w-full max-w-6xl mx-auto flex flex-col gap-4 sm:gap-5">
+
+        <!-- Cabeçalho e Barra de Transporte -->
+        <header class="bg-lofi-panel border border-lofi-border rounded-2xl p-4 sm:p-5 shadow-2xl">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <!-- Marca / Título -->
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-lofi-amber to-orange-600 flex items-center justify-center shadow-lg shadow-amber-900/30 shrink-0">
+                        <svg class="w-6 h-6 text-lofi-bg" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-lofi-cream">Estúdio Lo-Fi</h1>
+                            <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-lofi-surface border border-lofi-border text-lofi-amber">SP-BR 04</span>
+                            <a href="../" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-lofi-surface hover:bg-lofi-border border border-lofi-border text-lofi-cream transition">← Painel da Rádio</a>
+                        </div>
+                        <p class="text-xs text-lofi-muted">Beatmaker analógico no navegador • Web Audio API</p>
+                    </div>
+                </div>
+
+                <!-- Controles Principais de Transporte -->
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <button id="playPauseBtn" class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-lofi-amber hover:bg-lofi-amberGlow text-lofi-bg font-bold text-sm shadow-lg shadow-amber-500/20 transition cursor-pointer">
+                        <svg id="playIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        <svg id="pauseIcon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                        <span id="playBtnText">Tocar</span>
+                    </button>
+
+                    <!-- Seletor de Presets Rápidos -->
+                    <div class="flex items-center gap-2 bg-lofi-surface border border-lofi-border rounded-xl px-3 py-1.5">
+                        <span class="text-[11px] font-mono text-lofi-muted uppercase">Preset:</span>
+                        <select id="presetSelect" class="bg-transparent text-xs sm:text-sm font-medium text-lofi-cream outline-none cursor-pointer">
+                            <option value="chuva_bh" class="bg-lofi-panel">Chuva em BH</option>
+                            <option value="noite_estudo" class="bg-lofi-panel">Noite de Estudo</option>
+                            <option value="cafe_manha" class="bg-lofi-panel">Café da Manhã</option>
+                        </select>
+                    </div>
+
+                    <button id="randomBtn" class="px-3.5 py-2 rounded-xl bg-lofi-surface hover:bg-lofi-border border border-lofi-border text-xs sm:text-sm font-medium text-lofi-purple transition cursor-pointer" title="Gerar beat lo-fi aleatório">
+                        Aleatório
+                    </button>
+
+                    <button id="clearBtn" class="px-3.5 py-2 rounded-xl bg-lofi-surface hover:bg-red-950/50 border border-lofi-border hover:border-red-500/50 text-xs sm:text-sm font-medium text-lofi-muted hover:text-red-300 transition cursor-pointer">
+                        Limpar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sliders de Tempo (BPM / Swing) e Dica de Atalho -->
+            <div class="mt-4 pt-4 border-t border-lofi-border grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+                <div class="flex items-center gap-3">
+                    <span class="text-xs font-mono text-lofi-muted w-12">BPM</span>
+                    <input type="range" id="bpmSlider" min="60" max="120" value="82" class="lofi-slider flex-1">
+                    <span id="bpmValue" class="text-sm font-mono font-bold text-lofi-amber w-10 text-right">82</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-xs font-mono text-lofi-muted w-12">Swing</span>
+                    <input type="range" id="swingSlider" min="0" max="50" value="22" class="lofi-slider purple flex-1">
+                    <span id="swingValue" class="text-sm font-mono font-bold text-lofi-purple w-10 text-right">22%</span>
+                </div>
+                <div class="flex items-center justify-between sm:justify-end gap-3 text-[11px] font-mono text-lofi-muted">
+                    <span id="barCounter" class="px-2.5 py-1 rounded-lg bg-lofi-bg border border-lofi-border text-lofi-cream">Compasso: 1/4</span>
+                    <span class="hidden md:inline">Atalho: <kbd class="px-1.5 py-0.5 rounded bg-lofi-surface border border-lofi-border text-lofi-amber">Espaço</kbd> Play/Pause</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Visualizador de Áudio + Atmofera Lo-Fi / Vinil -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+            <!-- Canvas do Visualizador -->
+            <div class="lg:col-span-2 bg-lofi-panel border border-lofi-border rounded-2xl p-4 shadow-xl flex flex-col">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-lofi-amber animate-pulse"></span>
+                        <h2 class="text-xs font-mono uppercase tracking-wider text-lofi-muted">Visualizador em Tempo Real</h2>
+                    </div>
+                    <button id="vizModeBtn" class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-lofi-surface hover:bg-lofi-border border border-lofi-border text-lofi-cream transition cursor-pointer">
+                        Modo: Híbrido
+                    </button>
+                </div>
+                <div class="relative w-full h-36 sm:h-40 rounded-xl overflow-hidden bg-lofi-bg border border-lofi-border">
+                    <canvas id="visualizerCanvas" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+
+            <!-- Textura de Vinil & Filtro Master -->
+            <div class="bg-lofi-panel border border-lofi-border rounded-2xl p-4 shadow-xl flex flex-col justify-between gap-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-mono uppercase tracking-wider text-lofi-muted">Textura & Master</h2>
+                    <button id="vinylToggleBtn" class="flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-lg bg-lofi-amber/20 border border-lofi-amber/50 text-lofi-amber transition cursor-pointer">
+                        <span id="vinylDot" class="w-2 h-2 rounded-full bg-lofi-amber"></span>
+                        <span id="vinylToggleText">Vinil: ON</span>
+                    </button>
+                </div>
+
+                <div class="flex flex-col gap-3">
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-lofi-muted">Chiado / Estalo de Vinil</span>
+                            <span id="vinylValue" class="font-mono text-lofi-amber">35%</span>
+                        </div>
+                        <input type="range" id="vinylSlider" min="0" max="100" value="35" class="lofi-slider w-full">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-lofi-muted">Filtro Master Low-Pass</span>
+                            <span id="masterFilterValue" class="font-mono text-lofi-purple">4200 Hz</span>
+                        </div>
+                        <input type="range" id="masterFilterSlider" min="350" max="14000" step="50" value="4200" class="lofi-slider purple w-full">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-lofi-muted">Volume Master</span>
+                            <span id="masterVolValue" class="font-mono text-lofi-cream">80%</span>
+                        </div>
+                        <input type="range" id="masterVolSlider" min="0" max="100" value="80" class="lofi-slider w-full">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sequenciador de Bateria de 16 Passos -->
+        <section class="bg-lofi-panel border border-lofi-border rounded-2xl p-4 sm:p-5 shadow-xl">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="text-sm font-semibold text-lofi-cream">Sequenciador de Bateria (16 Passos)</h2>
+                    <p class="text-[11px] text-lofi-muted">Clique nos passos para criar seu groove • 4 tempos por compasso</p>
+                </div>
+                <div class="flex items-center gap-3 text-[11px] font-mono text-lofi-muted">
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-lofi-amber inline-block"></span> Ativo</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm border border-lofi-purple inline-block"></span> Tempo Atual</span>
+                </div>
+            </div>
+
+            <!-- Container com scroll horizontal apenas em telas muito pequenas -->
+            <div class="overflow-x-auto pb-2">
+                <div id="sequencerGrid" class="min-w-[680px] flex flex-col gap-2.5">
+                    <!-- As 4 pistas serão geradas via JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Sintetizador de Pads de Acordes Lo-Fi -->
+        <section class="bg-lofi-panel border border-lofi-border rounded-2xl p-4 sm:p-5 shadow-xl">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+                <div>
+                    <h2 class="text-sm font-semibold text-lofi-cream">Sintetizador de Pads de Acordes Lo-Fi</h2>
+                    <p class="text-[11px] text-lofi-muted">Toque manualmente clicando nos pads ou ative a sincronia automática por compasso</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <select id="progressionSelect" class="bg-lofi-surface border border-lofi-border rounded-xl px-3 py-1.5 text-xs sm:text-sm text-lofi-cream outline-none cursor-pointer">
+                        <option value="jazz_f">Jazzy Fá (Fmaj9 • Em7 • Dm9 • Cmaj7)</option>
+                        <option value="noite_am">Noite em Lá Menor (Am9 • Fmaj7 • G6 • Em7)</option>
+                        <option value="do_suave">Dó Suave (Cmaj9 • Am7 • Dm9 • G13)</option>
+                    </select>
+
+                    <button id="autoChordsBtn" class="px-3 py-1.5 rounded-xl bg-lofi-purple/20 border border-lofi-purple/60 text-lofi-purple text-xs font-mono transition cursor-pointer">
+                        Auto: ON
+                    </button>
+                </div>
+            </div>
+
+            <!-- Grid dos 4 Pads -->
+            <div id="chordPadsContainer" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+                <!-- Gerado via JS -->
+            </div>
+
+            <!-- Controles do Synth -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-lofi-border">
+                <div class="flex items-center gap-3">
+                    <span class="text-xs text-lofi-muted w-28">Volume dos Pads</span>
+                    <input type="range" id="synthVolSlider" min="0" max="100" value="55" class="lofi-slider purple flex-1">
+                    <span id="synthVolValue" class="text-xs font-mono text-lofi-purple w-10 text-right">55%</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-xs text-lofi-muted w-28">Corte Low-Pass</span>
+                    <input type="range" id="synthFilterSlider" min="300" max="4500" step="50" value="1450" class="lofi-slider purple flex-1">
+                    <span id="synthFilterValue" class="text-xs font-mono text-lofi-purple w-14 text-right">1450 Hz</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Rodapé -->
+        <footer class="text-center text-[11px] font-mono text-lofi-muted py-2 pb-16">
+            Feito com Web Audio API • Sem arquivos de áudio externos • Tudo sintetizado em tempo real
+        </footer>
+    </div>
+
+    <script>
+        /* =====================================================================
+           ESTÚDIO LO-FI - MOTOR DE ÁUDIO E INTERFACE (100% Web Audio API)
+           ===================================================================== */
+
+        // --- Estado Global do Estúdio ---
+        let audioCtx = null;
+        let masterGain = null;
+        let masterFilter = null;
+        let analyser = null;
+        let synthGain = null;
+        let vinylGain = null;
+        let vinylSource = null;
+        let noiseBuffer = null;
+
+        let isPlaying = false;
+        let bpm = 82;
+        let swing = 22; // 0 a 50 (%)
+        let currentStep = 0; // 0 a 15
+        let currentBar = 0;  // 0 a 3 (ciclo de 4 compassos)
+        let nextNoteTime = 0;
+        let timerID = null;
+
+        let vinylEnabled = true;
+        let autoChords = true;
+        let vizMode = 0; // 0: Híbrido, 1: Onda, 2: Espectro
+        const vizModeLabels = ['Híbrido', 'Onda', 'Espectro'];
+
+        // Definição das 4 pistas de bateria
+        const tracks = [
+            { id: 'kick',  name: 'Kick (Bumbo)',     color: 'bg-lofi-amber',   volume: 0.90, muted: false },
+            { id: 'snare', name: 'Snare (Caixa)',    color: 'bg-orange-400',   volume: 0.72, muted: false },
+            { id: 'hat',   name: 'Hi-Hat (Chimbal)', color: 'bg-lofi-purple',  volume: 0.50, muted: false },
+            { id: 'perc',  name: 'Perc (Rim/Shaker)',color: 'bg-emerald-400',  volume: 0.55, muted: false }
+        ];
+
+        // Matriz 4x16 do sequenciador
+        let pattern = [
+            [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,0,0,0], // Kick
+            [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1], // Snare
+            [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,1], // Hi-Hat
+            [0,0,0,1, 0,0,0,0, 0,0,1,0, 0,0,0,0]  // Perc
+        ];
+
+        // Presets completos
+        const presets = {
+            chuva_bh: {
+                bpm: 82, swing: 22, vinyl: 35, filter: 4200, progression: 'jazz_f',
+                pattern: [
+                    [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,0,0,0],
+                    [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1],
+                    [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,1],
+                    [0,0,0,1, 0,0,0,0, 0,0,1,0, 0,0,0,0]
+                ]
+            },
+            noite_estudo: {
+                bpm: 74, swing: 28, vinyl: 48, filter: 2800, progression: 'noite_am',
+                pattern: [
+                    [1,0,0,0, 0,0,0,1, 0,0,1,0, 0,0,0,0],
+                    [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+                    [1,0,0,1, 1,0,1,0, 1,0,0,1, 1,0,1,0],
+                    [0,0,0,0, 0,0,1,0, 0,0,0,0, 0,1,0,0]
+                ]
+            },
+            cafe_manha: {
+                bpm: 90, swing: 16, vinyl: 22, filter: 7200, progression: 'do_suave',
+                pattern: [
+                    [1,0,0,1, 0,0,1,0, 1,0,0,0, 0,1,0,0],
+                    [0,0,0,0, 1,0,0,1, 0,0,0,0, 1,0,0,0],
+                    [1,1,1,1, 1,1,1,0, 1,1,1,1, 1,0,1,1],
+                    [0,0,1,0, 0,0,0,0, 0,0,1,0, 0,0,1,0]
+                ]
+            }
+        };
+
+        // Progressões de acordes relaxantes (frequências em Hz)
+        const progressions = {
+            jazz_f: [
+                { name: 'Fmaj9', sub: 'Fá Maior c/ 9ª', freqs: [174.61, 220.00, 261.63, 329.63, 392.00] },
+                { name: 'Em7',   sub: 'Mi Menor c/ 7ª', freqs: [164.81, 196.00, 246.94, 293.66, 392.00] },
+                { name: 'Dm9',   sub: 'Ré Menor c/ 9ª', freqs: [146.83, 174.61, 220.00, 261.63, 329.63] },
+                { name: 'Cmaj7', sub: 'Dó Maior c/ 7ª', freqs: [130.81, 164.81, 196.00, 246.94, 293.66] }
+            ],
+            noite_am: [
+                { name: 'Am9',   sub: 'Lá Menor c/ 9ª', freqs: [110.00, 164.81, 196.00, 246.94, 261.63] },
+                { name: 'Fmaj7', sub: 'Fá Maior c/ 7ª', freqs: [174.61, 220.00, 261.63, 329.63] },
+                { name: 'G6',    sub: 'Sol Maior c/ 6ª', freqs: [196.00, 246.94, 293.66, 329.63] },
+                { name: 'Em7',   sub: 'Mi Menor c/ 7ª', freqs: [164.81, 196.00, 246.94, 293.66] }
+            ],
+            do_suave: [
+                { name: 'Cmaj9', sub: 'Dó Maior c/ 9ª', freqs: [130.81, 164.81, 196.00, 246.94, 293.66] },
+                { name: 'Am7',   sub: 'Lá Menor c/ 7ª', freqs: [110.00, 164.81, 196.00, 261.63] },
+                { name: 'Dm9',   sub: 'Ré Menor c/ 9ª', freqs: [146.83, 174.61, 220.00, 261.63, 329.63] },
+                { name: 'G13',   sub: 'Sol c/ 13ª',     freqs: [196.00, 246.94, 349.23, 329.63] }
+            ]
+        };
+        let activeProgressionKey = 'jazz_f';
+
+        // --- Inicialização Segura do AudioContext ---
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+
+                // Cadeia Master: Fontes -> masterFilter -> masterGain -> analyser -> destination
+                masterFilter = audioCtx.createBiquadFilter();
+                masterFilter.type = 'lowpass';
+                masterFilter.frequency.value = Number(document.getElementById('masterFilterSlider').value);
+                masterFilter.Q.value = 0.7;
+
+                masterGain = audioCtx.createGain();
+                masterGain.gain.value = Number(document.getElementById('masterVolSlider').value) / 100;
+
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 2048;
+                analyser.smoothingTimeConstant = 0.85;
+
+                synthGain = audioCtx.createGain();
+                synthGain.gain.value = Number(document.getElementById('synthVolSlider').value) / 100;
+                synthGain.connect(masterFilter);
+
+                masterFilter.connect(masterGain);
+                masterGain.connect(analyser);
+                analyser.connect(audioCtx.destination);
+
+                // Cria buffer de ruído branco compartilhado (usado em Snare, Hi-Hat, Perc)
+                const bufferSize = audioCtx.sampleRate * 2;
+                noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+
+                // Inicia o gerador de chiado de vinil
+                setupVinylCrackle();
+            }
+
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // --- Gerador de Chiado e Estalos de Vinil ---
+        function setupVinylCrackle() {
+            const length = audioCtx.sampleRate * 4;
+            const vinylBuffer = audioCtx.createBuffer(1, length, audioCtx.sampleRate);
+            const output = vinylBuffer.getChannelData(0);
+
+            let lastOut = 0.0;
+            for (let i = 0; i < length; i++) {
+                // Chiado suave (pink-ish noise)
+                const white = Math.random() * 2 - 1;
+                output[i] = (lastOut + (0.02 * white)) / 1.02;
+                lastOut = output[i];
+                output[i] *= 0.25;
+
+                // Pequenos estalos aleatórios de vinil (pops)
+                if (Math.random() < 0.00045) {
+                    output[i] += (Math.random() * 1.4 - 0.7);
+                }
+            }
+
+            vinylSource = audioCtx.createBufferSource();
+            vinylSource.buffer = vinylBuffer;
+            vinylSource.loop = true;
+
+            const vinylFilter = audioCtx.createBiquadFilter();
+            vinylFilter.type = 'bandpass';
+            vinylFilter.frequency.value = 1800;
+            vinylFilter.Q.value = 0.6;
+
+            vinylGain = audioCtx.createGain();
+            updateVinylGain();
+
+            vinylSource.connect(vinylFilter);
+            vinylFilter.connect(vinylGain);
+            vinylGain.connect(masterGain); // Passa direto no masterGain para manter a textura nítida
+            vinylSource.start();
+        }
+
+        function updateVinylGain() {
+            if (!vinylGain || !audioCtx) return;
+            const val = Number(document.getElementById('vinylSlider').value) / 100;
+            const target = vinylEnabled ? val * 0.28 : 0;
+            vinylGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.08);
+        }
+
+        // --- Síntese das Peças de Bateria ---
+        function playKick(time, vol) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(145, time);
+            osc.frequency.exponentialRampToValueAtTime(42, time + 0.14);
+
+            gain.gain.setValueAtTime(vol * 0.95, time);
+            gain.gain.exponentialRampToValueAtTime(0.001, time + 0.42);
+
+            osc.connect(gain);
+            gain.connect(masterFilter);
+            osc.start(time);
+            osc.stop(time + 0.45);
+        }
+
+        function playSnare(time, vol) {
+            // Ruído filtrado (esteira suave)
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = noiseBuffer;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(1350, time);
+            filter.Q.value = 0.9;
+
+            const nGain = audioCtx.createGain();
+            nGain.gain.setValueAtTime(vol * 0.55, time);
+            nGain.gain.exponentialRampToValueAtTime(0.001, time + 0.19);
+
+            noise.connect(filter);
+            filter.connect(nGain);
+            nGain.connect(masterFilter);
+            noise.start(time);
+            noise.stop(time + 0.21);
+
+            // Corpo tonal quente
+            const osc = audioCtx.createOscillator();
+            const oGain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(185, time);
+            osc.frequency.exponentialRampToValueAtTime(95, time + 0.08);
+
+            oGain.gain.setValueAtTime(vol * 0.45, time);
+            oGain.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
+
+            osc.connect(oGain);
+            oGain.connect(masterFilter);
+            osc.start(time);
+            osc.stop(time + 0.14);
+        }
+
+        function playHat(time, vol) {
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = noiseBuffer;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.setValueAtTime(6200, time);
+
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(vol * 0.28, time);
+            gain.gain.exponentialRampToValueAtTime(0.001, time + 0.065);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(masterFilter);
+            noise.start(time);
+            noise.stop(time + 0.08);
+        }
+
+        function playPerc(time, vol) {
+            // Rimshot suave + mini shaker
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(480, time);
+            osc.frequency.exponentialRampToValueAtTime(290, time + 0.045);
+
+            gain.gain.setValueAtTime(vol * 0.42, time);
+            gain.gain.exponentialRampToValueAtTime(0.001, time + 0.07);
+
+            osc.connect(gain);
+            gain.connect(masterFilter);
+            osc.start(time);
+            osc.stop(time + 0.08);
+        }
+
+        // --- Síntese do Pad de Acordes Lo-Fi ---
+        function playChord(chordIndex, timeOffset = 0, duration = 2.6) {
+            initAudio();
+            const prog = progressions[activeProgressionKey];
+            const chord = prog[chordIndex];
+            if (!chord) return;
+
+            const now = audioCtx.currentTime + timeOffset;
+            const filterCutoff = Number(document.getElementById('synthFilterSlider').value);
+
+            const chordFilter = audioCtx.createBiquadFilter();
+            chordFilter.type = 'lowpass';
+            chordFilter.frequency.setValueAtTime(filterCutoff, now);
+            chordFilter.Q.value = 1.2;
+
+            const env = audioCtx.createGain();
+            env.gain.setValueAtTime(0.0001, now);
+            env.gain.linearRampToValueAtTime(0.28 / chord.freqs.length * 2.5, now + 0.14); // Attack suave
+            env.gain.exponentialRampToValueAtTime(0.001, now + duration); // Release quente
+
+            chordFilter.connect(env);
+            env.connect(synthGain);
+
+            chord.freqs.forEach((freq) => {
+                // Dois osciladores levemente desafinados para efeito de fita lo-fi / chorus
+                const osc1 = audioCtx.createOscillator();
+                osc1.type = 'triangle';
+                osc1.frequency.setValueAtTime(freq, now);
+                osc1.detune.setValueAtTime(-5, now);
+
+                const osc2 = audioCtx.createOscillator();
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(freq, now);
+                osc2.detune.setValueAtTime(6, now);
+
+                osc1.connect(chordFilter);
+                osc2.connect(chordFilter);
+
+                osc1.start(now);
+                osc2.start(now);
+                osc1.stop(now + duration + 0.05);
+                osc2.stop(now + duration + 0.05);
+            });
+
+            // Destaque visual no pad correspondente
+            const delayMs = Math.max(0, timeOffset * 1000);
+            setTimeout(() => {
+                highlightChordPad(chordIndex);
+            }, delayMs);
+        }
+
+        function highlightChordPad(index) {
+            const pads = document.querySelectorAll('.pad-btn');
+            pads.forEach((p, idx) => {
+                if (idx === index) {
+                    p.classList.add('playing', 'bg-lofi-purple/25');
+                    setTimeout(() => {
+                        p.classList.remove('playing', 'bg-lofi-purple/25');
+                    }, 480);
+                }
+            });
+        }
+
+        // --- Agendador de Precisão (Lookahead Scheduler) ---
+        function scheduleNote(stepIndex, time) {
+            // Toca bateria
+            tracks.forEach((track, tIdx) => {
+                if (!track.muted && pattern[tIdx][stepIndex]) {
+                    if (track.id === 'kick') playKick(time, track.volume);
+                    if (track.id === 'snare') playSnare(time, track.volume);
+                    if (track.id === 'hat') playHat(time, track.volume);
+                    if (track.id === 'perc') playPerc(time, track.volume);
+                }
+            });
+
+            // Toca acorde automático no início de cada compasso
+            if (autoChords && stepIndex === 0) {
+                const barDuration = (60 / bpm) * 4;
+                playChord(currentBar, Math.max(0, time - audioCtx.currentTime), barDuration * 0.96);
+            }
+
+            // Atualiza UI sincronizada com o tempo real
+            const drawDelay = Math.max(0, (time - audioCtx.currentTime) * 1000);
+            const barSnapshot = currentBar;
+            setTimeout(() => {
+                if (isPlaying) {
+                    updateStepHighlight(stepIndex);
+                    document.getElementById('barCounter').textContent = `Compasso: ${barSnapshot + 1}/4`;
+                }
+            }, drawDelay);
+        }
+
+        function nextStep() {
+            const secondsPerBeat = 60.0 / bpm;
+            const sixteenth = secondsPerBeat * 0.25;
+            // Aplica Swing apenas nos passos ímpares (off-beats)
+            const swingRatio = (swing / 100) * 0.45;
+            const offset = (currentStep % 2 === 0) ? (1 + swingRatio) : (1 - swingRatio);
+            nextNoteTime += sixteenth * offset;
+
+            currentStep++;
+            if (currentStep === 16) {
+                currentStep = 0;
+                currentBar = (currentBar + 1) % 4;
+            }
+        }
+
+        function scheduler() {
+            while (nextNoteTime < audioCtx.currentTime + 0.1) {
+                scheduleNote(currentStep, nextNoteTime);
+                nextStep();
+            }
+            timerID = setTimeout(scheduler, 25);
+        }
+
+        function togglePlay() {
+            initAudio();
+            isPlaying = !isPlaying;
+            const playIcon = document.getElementById('playIcon');
+            const pauseIcon = document.getElementById('pauseIcon');
+            const playBtnText = document.getElementById('playBtnText');
+
+            if (isPlaying) {
+                currentStep = 0;
+                currentBar = 0;
+                nextNoteTime = audioCtx.currentTime + 0.05;
+                scheduler();
+                playIcon.classList.add('hidden');
+                pauseIcon.classList.remove('hidden');
+                playBtnText.textContent = 'Pausar';
+            } else {
+                clearTimeout(timerID);
+                playIcon.classList.remove('hidden');
+                pauseIcon.classList.add('hidden');
+                playBtnText.textContent = 'Tocar';
+                updateStepHighlight(-1);
+            }
+        }
+
+        // --- Renderização da Interface ---
+        function renderSequencer() {
+            const container = document.getElementById('sequencerGrid');
+            container.innerHTML = '';
+
+            tracks.forEach((track, tIdx) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-3';
+
+                // Controles da pista (Nome, Mute, Volume)
+                const controls = document.createElement('div');
+                controls.className = 'w-44 shrink-0 flex flex-col gap-1.5 bg-lofi-surface border border-lofi-border rounded-xl p-2';
+                controls.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-medium text-lofi-cream truncate">${track.name}</span>
+                        <button data-mute="${tIdx}" class="text-[10px] font-mono px-1.5 py-0.5 rounded border transition cursor-pointer ${track.muted ? 'bg-red-500/20 border-red-500/50 text-red-300' : 'bg-lofi-bg border-lofi-border text-lofi-muted hover:text-lofi-cream'}">
+                            ${track.muted ? 'MUTE' : 'ON'}
+                        </button>
+                    </div>
+                    <input type="range" min="0" max="100" value="${Math.round(track.volume * 100)}" data-vol="${tIdx}" class="lofi-slider w-full">
+                `;
+                row.appendChild(controls);
+
+                // Grade dos 16 passos
+                const stepsWrap = document.createElement('div');
+                stepsWrap.className = 'grid grid-cols-16 gap-1.5 flex-1';
+                stepsWrap.style.gridTemplateColumns = 'repeat(16, minmax(0, 1fr))';
+
+                for (let s = 0; s < 16; s++) {
+                    const btn = document.createElement('button');
+                    const isActive = pattern[tIdx][s] === 1;
+                    const isDownbeat = s % 4 === 0;
+                    const groupShade = Math.floor(s / 4) % 2 === 0 ? 'bg-lofi-surface' : 'bg-[#211c2d]';
+
+                    btn.dataset.track = tIdx;
+                    btn.dataset.step = s;
+                    btn.className = `step-btn h-11 rounded-lg border cursor-pointer relative ${
+                        isActive
+                            ? `${track.color} border-white/40 shadow-md`
+                            : `${groupShade} ${isDownbeat ? 'border-lofi-border/90' : 'border-lofi-border/50'} hover:border-lofi-amber/50`
+                    }`;
+
+                    // Pequeno ponto marcador no tempo forte
+                    if (isDownbeat && !isActive) {
+                        const dot = document.createElement('span');
+                        dot.className = 'absolute bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-lofi-muted/40';
+                        btn.appendChild(dot);
+                    }
+
+                    btn.addEventListener('click', () => {
+                        initAudio();
+                        pattern[tIdx][s] = pattern[tIdx][s] ? 0 : 1;
+                        renderSequencer();
+                    });
+
+                    stepsWrap.appendChild(btn);
+                }
+
+                row.appendChild(stepsWrap);
+                container.appendChild(row);
+            });
+
+            // Eventos de Mute
+            container.querySelectorAll('button[data-mute]').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const idx = Number(e.currentTarget.dataset.mute);
+                    tracks[idx].muted = !tracks[idx].muted;
+                    renderSequencer();
+                });
+            });
+
+            // Eventos de Volume individual
+            container.querySelectorAll('input[data-vol]').forEach(input => {
+                input.addEventListener('input', (e) => {
+                    const idx = Number(e.currentTarget.dataset.vol);
+                    tracks[idx].volume = Number(e.currentTarget.value) / 100;
+                });
+            });
+        }
+
+        function updateStepHighlight(step) {
+            document.querySelectorAll('.step-btn').forEach(btn => {
+                const s = Number(btn.dataset.step);
+                if (s === step) {
+                    btn.classList.add('ring-2', 'ring-lofi-purple', 'brightness-125');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-lofi-purple', 'brightness-125');
+                }
+            });
+        }
+
+        function renderChordPads() {
+            const container = document.getElementById('chordPadsContainer');
+            container.innerHTML = '';
+            const prog = progressions[activeProgressionKey];
+
+            prog.forEach((chord, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'pad-btn h-20 sm:h-24 rounded-xl bg-lofi-surface border border-lofi-border hover:border-lofi-purple/60 flex flex-col items-center justify-center gap-1 cursor-pointer select-none';
+                btn.innerHTML = `
+                    <span class="text-lg sm:text-xl font-bold font-mono text-lofi-cream">${chord.name}</span>
+                    <span class="text-[11px] text-lofi-muted">${chord.sub}</span>
+                    <span class="text-[9px] font-mono text-lofi-purple/80 mt-0.5">PAD 0${idx + 1}</span>
+                `;
+                btn.addEventListener('click', () => {
+                    playChord(idx, 0, 2.5);
+                });
+                container.appendChild(btn);
+            });
+        }
+
+        function loadPreset(key) {
+            const p = presets[key];
+            if (!p) return;
+            bpm = p.bpm;
+            swing = p.swing;
+            pattern = p.pattern.map(r => [...r]);
+            activeProgressionKey = p.progression;
+
+            document.getElementById('bpmSlider').value = bpm;
+            document.getElementById('bpmValue').textContent = bpm;
+            document.getElementById('swingSlider').value = swing;
+            document.getElementById('swingValue').textContent = `${swing}%`;
+            document.getElementById('vinylSlider').value = p.vinyl;
+            document.getElementById('vinylValue').textContent = `${p.vinyl}%`;
+            document.getElementById('masterFilterSlider').value = p.filter;
+            document.getElementById('masterFilterValue').textContent = `${p.filter} Hz`;
+            document.getElementById('progressionSelect').value = p.progression;
+
+            if (masterFilter && audioCtx) {
+                masterFilter.frequency.setTargetAtTime(p.filter, audioCtx.currentTime, 0.05);
+            }
+            updateVinylGain();
+            renderSequencer();
+            renderChordPads();
+        }
+
+        function generateRandomBeat() {
+            const newKick = Array(16).fill(0);
+            newKick[0] = 1;
+            if (Math.random() > 0.3) newKick[Math.random() > 0.5 ? 6 : 7] = 1;
+            newKick[Math.random() > 0.4 ? 8 : 10] = 1;
+            if (Math.random() > 0.65) newKick[13] = 1;
+
+            const newSnare = Array(16).fill(0);
+            newSnare[4] = 1;
+            newSnare[12] = 1;
+            if (Math.random() > 0.5) newSnare[15] = 1;
+
+            const newHat = Array(16).fill(0).map((_, i) => (i % 2 === 0 ? (Math.random() > 0.12 ? 1 : 0) : (Math.random() > 0.7 ? 1 : 0)));
+            const newPerc = Array(16).fill(0).map((_, i) => (i % 4 !== 0 && Math.random() > 0.78 ? 1 : 0));
+
+            pattern = [newKick, newSnare, newHat, newPerc];
+            renderSequencer();
+        }
+
+        // --- Visualizador de Forma de Onda & Espectro (Canvas) ---
+        const canvas = document.getElementById('visualizerCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width * window.devicePixelRatio;
+            canvas.height = rect.height * window.devicePixelRatio;
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+        }
+
+        function drawVisualizer() {
+            requestAnimationFrame(drawVisualizer);
+            const width = canvas.width / window.devicePixelRatio;
+            const height = canvas.height / window.devicePixelRatio;
+
+            ctx.clearRect(0, 0, width, height);
+
+            // Grade sutil de fundo
+            ctx.strokeStyle = 'rgba(148, 141, 166, 0.08)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, height / 2);
+            ctx.lineTo(width, height / 2);
+            ctx.stroke();
+
+            if (!analyser) {
+                // Linha serena enquanto o áudio não inicia
+                ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(0, height / 2);
+                ctx.lineTo(width, height / 2);
+                ctx.stroke();
+                return;
+            }
+
+            // Barras de espectro sutis (Modo Híbrido ou Espectro)
+            if (vizMode === 0 || vizMode === 2) {
+                const freqData = new Uint8Array(analyser.frequencyBinCount);
+                analyser.getByteFrequencyData(freqData);
+                const barCount = 48;
+                const step = Math.floor(freqData.length / barCount / 2.2);
+                const barWidth = width / barCount;
+
+                for (let i = 0; i < barCount; i++) {
+                    const value = freqData[i * step] / 255;
+                    const barHeight = value * (height * 0.85);
+                    ctx.fillStyle = vizMode === 2
+                        ? `rgba(167, 139, 250, ${0.25 + value * 0.65})`
+                        : `rgba(167, 139, 250, ${0.12 + value * 0.28})`;
+                    ctx.fillRect(i * barWidth + 2, height - barHeight, barWidth - 4, barHeight);
+                }
+            }
+
+            // Forma de Onda / Osciloscópio (Modo Híbrido ou Onda)
+            if (vizMode === 0 || vizMode === 1) {
+                const timeData = new Uint8Array(analyser.fftSize);
+                analyser.getByteTimeDomainData(timeData);
+
+                ctx.lineWidth = 2.4;
+                ctx.strokeStyle = '#f59e0b';
+                ctx.shadowColor = 'rgba(245, 158, 11, 0.6)';
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+
+                const sliceWidth = width / timeData.length;
+                let x = 0;
+                for (let i = 0; i < timeData.length; i++) {
+                    const v = timeData[i] / 128.0;
+                    const y = (v * height) / 2;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                    x += sliceWidth;
+                }
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        // --- Eventos da Interface ---
+        document.getElementById('playPauseBtn').addEventListener('click', togglePlay);
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT') {
+                e.preventDefault();
+                togglePlay();
+            }
+        });
+
+        document.getElementById('bpmSlider').addEventListener('input', (e) => {
+            bpm = Number(e.target.value);
+            document.getElementById('bpmValue').textContent = bpm;
+        });
+
+        document.getElementById('swingSlider').addEventListener('input', (e) => {
+            swing = Number(e.target.value);
+            document.getElementById('swingValue').textContent = `${swing}%`;
+        });
+
+        document.getElementById('presetSelect').addEventListener('change', (e) => {
+            loadPreset(e.target.value);
+        });
+
+        document.getElementById('randomBtn').addEventListener('click', () => {
+            initAudio();
+            generateRandomBeat();
+        });
+
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            pattern = [Array(16).fill(0), Array(16).fill(0), Array(16).fill(0), Array(16).fill(0)];
+            renderSequencer();
+        });
+
+        document.getElementById('vinylToggleBtn').addEventListener('click', () => {
+            initAudio();
+            vinylEnabled = !vinylEnabled;
+            const dot = document.getElementById('vinylDot');
+            const text = document.getElementById('vinylToggleText');
+            const btn = document.getElementById('vinylToggleBtn');
+            if (vinylEnabled) {
+                text.textContent = 'Vinil: ON';
+                dot.className = 'w-2 h-2 rounded-full bg-lofi-amber';
+                btn.className = 'flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-lg bg-lofi-amber/20 border border-lofi-amber/50 text-lofi-amber transition cursor-pointer';
+            } else {
+                text.textContent = 'Vinil: OFF';
+                dot.className = 'w-2 h-2 rounded-full bg-lofi-muted';
+                btn.className = 'flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-lg bg-lofi-surface border border-lofi-border text-lofi-muted transition cursor-pointer';
+            }
+            updateVinylGain();
+        });
+
+        document.getElementById('vinylSlider').addEventListener('input', (e) => {
+            document.getElementById('vinylValue').textContent = `${e.target.value}%`;
+            updateVinylGain();
+        });
+
+        document.getElementById('masterFilterSlider').addEventListener('input', (e) => {
+            const val = Number(e.target.value);
+            document.getElementById('masterFilterValue').textContent = `${val} Hz`;
+            if (masterFilter && audioCtx) {
+                masterFilter.frequency.setTargetAtTime(val, audioCtx.currentTime, 0.04);
+            }
+        });
+
+        document.getElementById('masterVolSlider').addEventListener('input', (e) => {
+            const val = Number(e.target.value);
+            document.getElementById('masterVolValue').textContent = `${val}%`;
+            if (masterGain && audioCtx) {
+                masterGain.gain.setTargetAtTime(val / 100, audioCtx.currentTime, 0.04);
+            }
+        });
+
+        document.getElementById('synthVolSlider').addEventListener('input', (e) => {
+            const val = Number(e.target.value);
+            document.getElementById('synthVolValue').textContent = `${val}%`;
+            if (synthGain && audioCtx) {
+                synthGain.gain.setTargetAtTime(val / 100, audioCtx.currentTime, 0.04);
+            }
+        });
+
+        document.getElementById('synthFilterSlider').addEventListener('input', (e) => {
+            document.getElementById('synthFilterValue').textContent = `${e.target.value} Hz`;
+        });
+
+        document.getElementById('progressionSelect').addEventListener('change', (e) => {
+            activeProgressionKey = e.target.value;
+            renderChordPads();
+        });
+
+        document.getElementById('autoChordsBtn').addEventListener('click', (e) => {
+            autoChords = !autoChords;
+            e.currentTarget.textContent = autoChords ? 'Auto: ON' : 'Auto: OFF';
+            e.currentTarget.className = autoChords
+                ? 'px-3 py-1.5 rounded-xl bg-lofi-purple/20 border border-lofi-purple/60 text-lofi-purple text-xs font-mono transition cursor-pointer'
+                : 'px-3 py-1.5 rounded-xl bg-lofi-surface border border-lofi-border text-lofi-muted text-xs font-mono transition cursor-pointer';
+        });
+
+        document.getElementById('vizModeBtn').addEventListener('click', (e) => {
+            vizMode = (vizMode + 1) % 3;
+            e.currentTarget.textContent = `Modo: ${vizModeLabels[vizMode]}`;
+        });
+
+        // Inicialização da página
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('load', () => {
+            renderSequencer();
+            renderChordPads();
+            resizeCanvas();
+            drawVisualizer();
+        });
+    </script>
+
+    <!-- Gravador de faixas para a TD LoFi Mobile Radio -->
+    <button id="gravarBtn" style="position:fixed;right:16px;bottom:16px;z-index:50;padding:12px 18px;border-radius:12px;background:#f59e0b;color:#13111c;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.45)">Gravar faixa</button>
+    <script>
+    (() => {
+      const btn = document.getElementById('gravarBtn');
+      let rec = null, partes = [], saida = null, inicio = 0, tique;
+      btn.addEventListener('click', () => {
+        if (rec) { rec.stop(); return; }
+        initAudio();
+        saida = audioCtx.createMediaStreamDestination();
+        masterGain.connect(saida);
+        const tipo = ['audio/webm;codecs=opus', 'audio/mp4'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+        rec = tipo
+          ? new MediaRecorder(saida.stream, {mimeType: tipo, audioBitsPerSecond: 192000})
+          : new MediaRecorder(saida.stream);
+        partes = [];
+        rec.ondataavailable = e => { if (e.data.size) partes.push(e.data); };
+        rec.onstop = () => {
+          clearInterval(tique);
+          masterGain.disconnect(saida);
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob(partes, {type: tipo || rec.mimeType}));
+          a.download = `${document.getElementById('presetSelect').value}_${Date.now()}.${(tipo || rec.mimeType).includes('mp4') ? 'm4a' : 'webm'}`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+          rec = null; btn.textContent = 'Gravar faixa';
+        };
+        rec.start(1000);
+        if (!isPlaying) togglePlay();
+        inicio = Date.now();
+        tique = setInterval(() => {
+          const s = Math.round((Date.now() - inicio) / 1000);
+          btn.textContent = `Parar e salvar (${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')})`;
+        }, 500);
+      });
+    })();
+    </script>
+</body>
+</html>
