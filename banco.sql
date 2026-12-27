@@ -26,7 +26,7 @@ create table public.cenas (
   estilo text not null check (char_length(estilo) between 1 and 40),
   fundo_path text,
   efeito text not null default 'nenhum' check (efeito in ('nenhum','chuva','neve','vagalumes','poeira')),
-  movimento text not null default 'parado' check (movimento in ('parado','respirar')),
+  movimento text not null default 'respirar' check (movimento in ('parado','respirar','flutuar')),
   escurecer int not null default 15 check (escurecer between 0 and 80),
   titulo text check (char_length(titulo) <= 70),
   no_rodizio boolean not null default true
@@ -55,7 +55,9 @@ create table public.controle (
   rodizio_min int not null default 60 check (rodizio_min between 5 and 720),
   comando int not null default 0,
   rtmp_url text not null default 'rtmps://a.rtmps.youtube.com/live2',
-  yt_key text not null default ''
+  yt_key text not null default '',
+  nvidia_api_key text not null default '',
+  nvidia_model text not null default 'black-forest-labs/flux.1-schnell'
 );
 
 create table public.status (
