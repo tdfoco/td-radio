@@ -53,7 +53,9 @@ create table public.controle (
   modo text not null default 'manual' check (modo in ('manual','agenda','rodizio')),
   cena_id uuid references public.cenas(id) on delete set null,
   rodizio_min int not null default 60 check (rodizio_min between 5 and 720),
-  comando int not null default 0
+  comando int not null default 0,
+  rtmp_url text not null default 'rtmps://a.rtmps.youtube.com/live2',
+  yt_key text not null default ''
 );
 
 create table public.status (
